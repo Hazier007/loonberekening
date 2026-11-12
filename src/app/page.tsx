@@ -4,10 +4,18 @@ import AmountCard from '@/components/AmountCard';
 import SectorCard from '@/components/SectorCard';
 import { salaryAmounts, sectors } from '@/lib/sectors';
 import Link from 'next/link';
+import { calculateSalary, getDefaultInput } from '@/lib/salary';
+
+// Gemiddeld bruto maandloon volgens Statbel (zie /gemiddeld-loon-belgie); netto wordt live berekend
+const AVG_GROSS = 3886;
+const avgResult = calculateSalary({ ...getDefaultInput(), grossMonthly: AVG_GROSS });
+const avgNet = avgResult.netMonthly;
+const formatEuro = (n: number) =>
+  new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
 
 export const metadata: Metadata = {
   title: 'Loonberekening.be — Bereken je Nettoloon in België [2026]',
-  description: 'Bereken gratis en snel je nettoloon in België. Van bruto naar netto met RSZ, bedrijfsvoorheffing en alle inhoudingen. Dé #1 Belgische loonberekening tool.',
+  description: 'Bereken gratis je nettoloon in België: van bruto naar netto met RSZ, bedrijfsvoorheffing en werkbonus, met de tarieven van 2026. Geen registratie nodig.',
   openGraph: {
     title: 'Loonberekening.be — Bereken je Nettoloon in België',
     description: 'Gratis bruto-netto calculator voor België. Bereken je nettoloon in seconden.',
@@ -31,7 +39,8 @@ export default function Home() {
     { href: '/blog/hoe-bereken-je-nettoloon', title: 'Nettoloon Berekenen Gids', desc: 'Complete handleiding om je bruto naar netto loon te vertalen.', icon: '📖' },
     { href: '/blog/werkbonus-belgie-2026', title: 'Werkbonus België 2026', desc: 'Wie komt in aanmerking voor de werkbonus en hoeveel is die waard?', icon: '🎯' },
     { href: '/blog/loonindexatie-2026', title: 'Loonindexatie 2026', desc: 'Hoe werkt loonindexatie en wat is de impact op je loonbrief?', icon: '📈' },
-    { href: '/blog/verschil-bruto-netto', title: 'Bruto vs Netto Verschil', desc: 'Wat is het verschil tussen bruto en netto? Uitleg met voorbeelden.', icon: '⚖️' },
+    { href: '/bruto-netto-verschil', title: 'Bruto vs Netto Verschil', desc: 'Wat is het verschil tussen bruto en netto? Uitleg met voorbeelden.', icon: '⚖️' },
+    { href: '/loonkost-werkgever', title: 'Loonkost Werkgever 2026', desc: 'Wat kost een werknemer echt? Bruto × 1,25 tot 1,36, met rekenvoorbeeld.', icon: '🏢' },
     { href: '/veelgestelde-vragen', title: 'Veelgestelde Vragen', desc: '25+ antwoorden op veelgestelde vragen over loon in België.', icon: '❓' },
   ];
 
@@ -71,10 +80,12 @@ export default function Home() {
                   Geen registratie
                 </span>
               </div>
-              {/* Social proof */}
+              {/* Bronnen */}
               <div className="mt-8 pt-6 border-t border-gray-200">
-                <p className="text-sm font-medium text-gray-500 mb-1">Vertrouwd door duizenden Belgen</p>
-                <p className="text-2xl font-bold text-gray-900">10.000+ <span className="text-base font-normal text-gray-500">berekeningen per maand</span></p>
+                <p className="text-sm text-gray-500">
+                  Berekend met de officiële RSZ-tarieven, de werkbonus vanaf 1 september 2026 en de belastingschijven van de FOD Financiën.{' '}
+                  <Link href="/bronnen" className="text-teal-700 hover:underline">Bekijk onze bronnen</Link>
+                </p>
               </div>
             </div>
 
@@ -94,13 +105,13 @@ export default function Home() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="col-span-2 md:col-span-1 bg-teal-50 rounded-2xl p-6">
               <div className="text-sm font-medium text-teal-700 mb-1">Gemiddeld bruto</div>
-              <div className="text-3xl font-bold text-gray-900">€3.886</div>
-              <div className="text-xs text-gray-500 mt-1">per maand in België</div>
+              <div className="text-3xl font-bold text-gray-900">{formatEuro(AVG_GROSS)}</div>
+              <div className="text-xs text-gray-500 mt-1">per maand (<Link href="/gemiddeld-loon-belgie" className="hover:underline">bron: Statbel</Link>)</div>
             </div>
             <div className="bg-gray-50 rounded-2xl p-6">
-              <div className="text-sm font-medium text-gray-600 mb-1">Gemiddeld netto</div>
-              <div className="text-3xl font-bold text-gray-900">€2.364</div>
-              <div className="text-xs text-gray-500 mt-1">na alle inhoudingen</div>
+              <div className="text-sm font-medium text-gray-600 mb-1">Netto op dat loon</div>
+              <div className="text-3xl font-bold text-gray-900">{formatEuro(avgNet)}</div>
+              <div className="text-xs text-gray-500 mt-1">alleenstaande bediende, geen kinderen</div>
             </div>
             <div className="bg-gray-50 rounded-2xl p-6">
               <div className="text-sm font-medium text-gray-600 mb-1">RSZ-bijdrage</div>
@@ -108,9 +119,9 @@ export default function Home() {
               <div className="text-xs text-gray-500 mt-1">werknemersbijdrage</div>
             </div>
             <div className="col-span-2 md:col-span-1 bg-amber-50 rounded-2xl p-6">
-              <div className="text-sm font-medium text-amber-700 mb-1">Belastingdruk</div>
-              <div className="text-3xl font-bold text-gray-900">~45%</div>
-              <div className="text-xs text-gray-500 mt-1">gemiddeld in België</div>
+              <div className="text-sm font-medium text-amber-700 mb-1">Inhoudingen</div>
+              <div className="text-3xl font-bold text-gray-900">{Math.round(100 - avgResult.netPercent)}%</div>
+              <div className="text-xs text-gray-500 mt-1">van het gemiddelde brutoloon</div>
             </div>
           </div>
         </div>

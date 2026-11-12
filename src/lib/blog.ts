@@ -7,6 +7,8 @@ export interface BlogPost {
   author: string;
   readTime: string;
   category: string;
+  /** Absolute canonical-URL als een andere pagina dit onderwerp 'wint' (kannibalisatie) */
+  canonical?: string;
 }
 
 export const blogPosts: BlogPost[] = [
@@ -49,6 +51,8 @@ export const blogPosts: BlogPost[] = [
     author: 'Bart Deblock',
     readTime: '9 min',
     category: 'Uitleg',
+    // SEO-INDEX-009: /bruto-netto-verschil heeft de meeste vertoningen en is de enige te indexeren versie
+    canonical: 'https://loonberekening.be/bruto-netto-verschil',
   },
   {
     slug: 'loonindexatie-2026',

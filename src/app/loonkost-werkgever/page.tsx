@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Link from 'next/link';
+import { calculateSalary, getDefaultInput } from '@/lib/salary';
+
+const EMPLOYER_RSZ = 0.25; // patronale RSZ, afgerond, vóór structurele vermindering
+const eur = (n: number) =>
+  new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+const netFor = (gross: number) => calculateSalary({ ...getDefaultInput(), grossMonthly: gross }).netMonthly;
+const net3000 = netFor(3000);
 
 export const metadata: Metadata = {
-  title: 'Loonkost Werkgever België — Wat Kost een Werknemer Echt? [2026]',
-  description: 'Wat kost een werknemer in België? Werkgeversbijdragen RSZ (~25%), verzekeringen, extralegale voordelen. Complete gids over de totale loonkost.',
+  title: 'Loonkost werkgever 2026: bruto × 1,25 tot 1,36 + rekenvoorbeeld',
+  description: 'Een werknemer kost in België ongeveer 125% van het brutoloon aan RSZ, en zo’n 136% met de gebruikelijke extralegale voordelen. Rekenvoorbeeld voor €3.000 bruto en tabel per loon.',
 };
 
 export default function LoonkostWerkgeverPage() {
@@ -12,7 +19,13 @@ export default function LoonkostWerkgeverPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Loonkost Werkgever' }]} />
       <article className="prose prose-lg max-w-none">
-        <h1 className="text-4xl font-bold text-gray-900 mb-4">Loonkost Werkgever in België: Wat Kost een Werknemer Echt?</h1>
+        <h1 className="text-4xl font-bold text-gray-900 mb-4">Loonkost werkgever 2026: wat kost een werknemer echt?</h1>
+
+        <div className="not-prose bg-white border-l-4 border-teal-600 rounded-r-xl p-5 mb-6 shadow-sm">
+          <p className="text-gray-800 m-0">
+            <strong>Kort antwoord:</strong> reken op <strong>brutoloon × 1,25</strong> voor loon plus patronale RSZ, en op ongeveer <strong>brutoloon × 1,36</strong> als je verzekeringen, maaltijdcheques en groepsverzekering meetelt. Een werknemer met €3.000 bruto kost zo’n €3.750 tot €4.090 per maand en houdt daar netto {eur(net3000)} van over.
+          </p>
+        </div>
 
         <div className="bg-gradient-to-r from-teal-50 to-blue-50 rounded-2xl p-6 mb-8 border border-teal-100"><p className="text-lg text-gray-700 leading-relaxed mb-0">
           Het brutoloon dat een werknemer ontvangt, is slechts een deel van de totale kost voor de werkgever. In België betaalt de werkgever bovenop het bruto nog aanzienlijke sociale bijdragen, verzekeringen en andere kosten. De totale loonkost kan tot <strong>130-140%</strong> van het brutoloon bedragen. In dit artikel bespreken we alle componenten van de loonkost.
@@ -70,19 +83,24 @@ export default function LoonkostWerkgeverPage() {
           </tbody>
         </table>
         <p>
-          De totale loonkost bedraagt in dit voorbeeld <strong>136%</strong> van het brutoloon. De werknemer ontvangt netto slechts ~€2.042 (68% van bruto), terwijl de werkgever €4.091 betaalt. Het verschil — meer dan €2.000 per maand — gaat naar sociale bijdragen, belastingen en verzekeringen.
+          De totale loonkost bedraagt in dit voorbeeld <strong>136%</strong> van het brutoloon. De werknemer ontvangt netto {eur(net3000)} ({Math.round((net3000 / 3000) * 100)}% van bruto, alleenstaande zonder kinderen), terwijl de werkgever €4.091 betaalt. Het verschil — meer dan €2.000 per maand — gaat naar sociale bijdragen, belastingen en verzekeringen.
         </p>
 
         <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Loonkost per brutoloon</h2>
+        <p>
+          Loonkost hieronder = brutoloon + ongeveer 25% patronale RSZ, zonder extralegale voordelen en vóór verminderingen. Het nettoloon is berekend met onze calculator (alleenstaande bediende, geen kinderen).
+        </p>
         <table>
-          <thead><tr><th>Bruto</th><th>Werkgevers RSZ</th><th>Totale loonkost</th><th>Netto werknemer</th></tr></thead>
+          <thead><tr><th>Bruto</th><th>Werkgevers-RSZ (~25%)</th><th>Loonkost (× 1,25)</th><th>Netto werknemer</th></tr></thead>
           <tbody>
-            <tr><td>€2.000</td><td>~€500</td><td>~€2.700</td><td>~€1.600</td></tr>
-            <tr><td>€2.500</td><td>~€625</td><td>~€3.375</td><td>~€1.820</td></tr>
-            <tr><td>€3.000</td><td>~€750</td><td>~€4.050</td><td>~€2.042</td></tr>
-            <tr><td>€3.500</td><td>~€875</td><td>~€4.725</td><td>~€2.250</td></tr>
-            <tr><td>€4.000</td><td>~€1.000</td><td>~€5.400</td><td>~€2.460</td></tr>
-            <tr><td>€5.000</td><td>~€1.250</td><td>~€6.750</td><td>~€2.875</td></tr>
+            {[2000, 2500, 3000, 3500, 4000, 5000].map((gross) => (
+              <tr key={gross}>
+                <td>{eur(gross)}</td>
+                <td>{eur(gross * EMPLOYER_RSZ)}</td>
+                <td>{eur(gross * (1 + EMPLOYER_RSZ))}</td>
+                <td>{eur(netFor(gross))}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
 

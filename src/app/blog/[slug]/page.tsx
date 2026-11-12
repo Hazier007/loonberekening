@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.title,
     description: post.description,
-    alternates: { canonical: `https://loonberekening.be/blog/${post.slug}` },
+    alternates: { canonical: post.canonical ?? `https://loonberekening.be/blog/${post.slug}` },
     openGraph: {
       type: 'article',
       title: post.title,
@@ -379,6 +379,7 @@ function BlogContent({ slug }: { slug: string }) {
 
     'verschil-bruto-netto': (
       <>
+        <p><em>De volledige en actuele uitleg, met berekeningen op basis van de tarieven van 2026, vind je op onze pagina <Link href="/bruto-netto-verschil">bruto vs netto verschil</Link>.</em></p>
         <h2>Bruto loon: wat is dat precies?</h2>
         <p>Je <strong>brutoloon</strong> is het totaalbedrag dat je werkgever je betaalt vóór alle afhoudingen. Het is het bedrag dat in je arbeidscontract staat.</p>
         <p>Dit omvat:</p>

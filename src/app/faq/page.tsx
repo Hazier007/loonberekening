@@ -330,7 +330,7 @@ const faqs = [
         </ul>
         <p>Bij 20 werkdagen per maand zijn maaltijdcheques tot <strong>€160 extra</strong> waard, volledig belastingvrij. Dat is een netto voordeel dat je niet ziet in een bruto-nettoberekening, maar wél op je totale koopkracht weegt.</p>
         <p className="mt-4">
-          <Link href="/blog/verschil-bruto-netto" className="inline-flex items-center text-teal-700 hover:text-teal-800 font-medium">
+          <Link href="/bruto-netto-verschil" className="inline-flex items-center text-teal-700 hover:text-teal-800 font-medium">
             👉 Meer over maaltijdcheques en loonoptimalisatie
             <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
