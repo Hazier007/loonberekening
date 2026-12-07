@@ -11,7 +11,7 @@ const net3000 = netFor(3000);
 
 export const metadata: Metadata = {
   title: 'Loonkost werkgever 2026: bruto × 1,25 tot 1,36 + rekenvoorbeeld',
-  description: 'Een werknemer kost in België ongeveer 125% van het brutoloon aan RSZ, en zo’n 136% met de gebruikelijke extralegale voordelen. Rekenvoorbeeld voor €3.000 bruto en tabel per loon.',
+  description: 'Brutoloon en werkgeversbijdragen samen komen in België vaak neer op ongeveer 125% van het brutoloon vóór verminderingen. Rekenvoorbeeld voor €3.000 bruto, met en zonder extralegale voordelen.',
 };
 
 export default function LoonkostWerkgeverPage() {
@@ -61,7 +61,7 @@ export default function LoonkostWerkgeverPage() {
         <h3>4. Extralegale voordelen</h3>
         <p>De meeste werkgevers bieden ook extralegale voordelen aan:</p>
         <ul>
-          <li><strong>Maaltijdcheques:</strong> Tot €8/dag, werkgeversbijdrage max. €6,91</li>
+          <li><strong>Maaltijdcheques:</strong> Sinds 1 januari 2026 bedraagt de werkgeversbijdrage voor de <a href="https://www.socialsecurity.be/employer/instructions/dmfa/nl/latest/instructions/salary/particularcases/lunchcheques/salaryfeatures.html">RSZ-vrijstelling</a> maximaal €8,91 per cheque, met minstens €1,09 ten laste van de werknemer. Het werkelijke bedrag volgt uit de <a href="https://werk.belgie.be/nl/themas/verloning/maaltijdcheques">toepasselijke overeenkomst</a>.</li>
           <li><strong>Groepsverzekering:</strong> Gemiddeld 3-5% van het brutoloon</li>
           <li><strong>Hospitalisatieverzekering:</strong> €500-1.500 per jaar</li>
           <li><strong>Bedrijfswagen + tankkaart:</strong> €500-1.200 per maand</li>
@@ -69,7 +69,7 @@ export default function LoonkostWerkgeverPage() {
         </ul>
 
         <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Voorbeeldberekening: totale loonkost</h2>
-        <p>Wat kost een werknemer met een brutoloon van €3.000 per maand werkelijk?</p>
+        <p>Dit is een rekenvoorbeeld bij €3.000 bruto per maand. Voor maaltijdcheques rekenen we met €6,90 werkgeversbijdrage per cheque en 20 cheques per maand: €138 per maand, of €1.656 per jaar bij gelijkblijvende aantallen.</p>
         <table>
           <thead><tr><th>Kostenpost</th><th>Maandelijks</th><th>Jaarlijks</th></tr></thead>
           <tbody>
@@ -114,7 +114,7 @@ export default function LoonkostWerkgeverPage() {
 
         <h3>Doelgroepverminderingen</h3>
         <ul>
-          <li><strong>Eerste werknemer:</strong> Geen patronale basisbijdrage voor de eerste aangewerving</li>
+          <li><strong>Eerste werknemer:</strong> Nieuwe werkgevers die aan de voorwaarden voldoen, kunnen sinds 1 juli 2026 een <a href="https://www.socialsecurity.be/employer/instructions/dmfa/nl/latest/instructions/deductions/structuralreduction_targetgroupreductions/firstengagments.html">RSZ-vermindering</a> krijgen van maximaal €2.000 per kwartaal. Dat is geen automatische vrijstelling.</li>
           <li><strong>Jonge werknemers:</strong> Vermindering voor werknemers onder 26 met een laag loon</li>
           <li><strong>Oudere werknemers:</strong> Vermindering voor 55+ werknemers</li>
           <li><strong>Langdurig werklozen:</strong> Activeringsmaatregelen met RSZ-vermindering</li>
