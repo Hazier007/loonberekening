@@ -1,6 +1,10 @@
+import { calculateSalary, formatCurrency, getDefaultInput, SALARY_PERIOD } from '@/lib/salary';
 import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Link from 'next/link';
+
+const exampleNet = formatCurrency(calculateSalary(getDefaultInput()).netMonthly);
+const exampleText = `Bij €3.000 bruto per maand houdt een voltijdse alleenstaande bediende zonder kinderen of voordelen naar schatting ${exampleNet} netto over (${SALARY_PERIOD}).`;
 
 export const metadata: Metadata = {
   title: 'Veelgestelde Vragen over Loonberekening | Loonberekening.be',
@@ -21,7 +25,7 @@ const jsonLd = {
       "name": "Wat is het verschil tussen bruto- en nettoloon?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Je brutoloon is het contractueel afgesproken bedrag. Na aftrek van RSZ-bijdrage (13,07%) en bedrijfsvoorheffing (progressief belastingtarief) hou je je nettoloon over. Bij een bruto van €3.000 is dat doorgaans €1.900-€2.100 netto."
+        "text": `Het nettoloon is het brutoloon na de inhoudingen op je loon, waaronder RSZ en bedrijfsvoorheffing. ${exampleText}`
       }
     },
     {
@@ -94,7 +98,7 @@ const faqs = [
           <li><strong>RSZ-bijdrage</strong> (13,07% voor werknemers) — financiert de sociale zekerheid</li>
           <li><strong>Bedrijfsvoorheffing</strong> — een voorschot op je personenbelasting</li>
         </ul>
-        <p>Wat overblijft is je <strong>nettoloon</strong>: het bedrag dat je effectief op je bankrekening ziet verschijnen. Bij een bruto maandloon van €3.000 hou je als bediende doorgaans tussen €1.900 en €2.100 netto over, afhankelijk van je gezinssituatie.</p>
+        <p>Wat overblijft is je <strong>nettoloon</strong>: het bedrag dat je effectief op je bankrekening ziet verschijnen. {exampleText}</p>
         <p className="mt-4">
           <Link href="/" className="inline-flex items-center text-teal-700 hover:text-teal-800 font-medium">
             👉 Bereken je netto loon met onze calculator
@@ -172,7 +176,7 @@ const faqs = [
         <p>Iedereen krijgt een <strong>belastingvrije som</strong> van ±€10.570, waardoor je op dat eerste stuk géén belasting betaalt.</p>
         <p className="mt-4">
           <Link href="/" className="inline-flex items-center text-teal-700 hover:text-teal-800 font-medium">
-            👉 Bereken je exacte bedrijfsvoorheffing
+            👉 Schat je bedrijfsvoorheffing
             <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>

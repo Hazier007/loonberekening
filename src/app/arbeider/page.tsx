@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Loonberekening Arbeider België 2026 — Bruto Netto Berekenen',
-  description: 'Bereken je nettoloon als arbeider in België. Inclusief RSZ-bijdrage 13,07%, dubbel vakantiegeld, werkbonus. Gratis bruto-netto calculator voor arbeiders.',
+  description: 'Bereken je nettoloon als arbeider in België. Met RSZ-bijdrage op 108% van het brutoloon en de werkbonus. Gratis bruto-netto calculator voor arbeiders.',
   openGraph: {
     title: 'Loonberekening Arbeider België 2026',
     description: 'Bruto-netto calculator speciaal voor arbeiders in België',
@@ -35,11 +35,11 @@ export default function ArbeiderCalc() {
 
       <div className="bg-gradient-to-r from-orange-50 to-amber-50 rounded-2xl p-6 mb-8 border border-orange-100">
         <p className="text-lg text-gray-700 leading-relaxed mb-0">
-          Als arbeider in België betaal je dezelfde 13,07% RSZ-bijdrage als bedienden, maar je hebt recht op <strong>dubbel vakantiegeld</strong> en vaak een kortere opzegtermijn. Bereken je nettoloon met onze calculator.
+          Bij een arbeider die voor de RSZ aan 108% wordt aangegeven, wordt de persoonlijke bijdrage van 13,07% op die verhoogde grondslag berekend. De calculator schat je vaste maandloon zonder vakantiegeld.
         </p>
       </div>
 
-      <SalaryCalculator initialGross={2800} />
+      <SalaryCalculator initialGross={2800} initialStatuut="arbeider" />
 
       <div className="mt-12 prose prose-lg max-w-none">
         <h2 className="text-3xl font-bold text-gray-900 mb-6">Wat is een arbeider?</h2>
@@ -62,7 +62,7 @@ export default function ArbeiderCalc() {
               <tbody className="divide-y divide-gray-200">
                 <tr className="bg-white hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium text-gray-900">RSZ-bijdrage</td>
-                  <td className="px-6 py-4 text-gray-700">13,07%</td>
+                  <td className="px-6 py-4 text-gray-700">13,07% op 108% van bruto</td>
                   <td className="px-6 py-4 text-gray-700">13,07%</td>
                 </tr>
                 <tr className="bg-gray-50 hover:bg-gray-100">

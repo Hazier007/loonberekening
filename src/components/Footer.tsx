@@ -14,7 +14,7 @@ export default function Footer() {
               <span className="font-bold text-lg text-white">Loonberekening.be</span>
             </div>
             <p className="text-sm text-gray-400">
-              Dé gratis online tool om je Belgische nettoloon te berekenen. Snel, accuraat en altijd up-to-date.
+              Gratis schatting van je Belgische nettoloon voor een vaste voltijdse maand.
             </p>
           </div>
 

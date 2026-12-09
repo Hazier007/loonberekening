@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { calculateSalary, getDefaultInput, formatCurrency } from '@/lib/salary';
+import { calculateSalary, getDefaultInput, formatCurrency, SALARY_PERIOD } from '@/lib/salary';
 import { salaryAmounts } from '@/lib/sectors';
 import SalaryCalculator from '@/components/SalaryCalculator';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -15,21 +15,21 @@ export function generateStaticParams() {
 }
 
 export function generateMetadata({ params }: Props): Metadata {
-  const amount = parseInt(params.amount);
-  if (isNaN(amount)) return {};
+  const amount = Number(params.amount);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000) return {};
   const result = calculateSalary({ ...getDefaultInput(), grossMonthly: amount });
   return {
     title: `€${amount.toLocaleString('nl-BE')} Bruto naar Netto in België [2026]`,
-    description: `€${amount.toLocaleString('nl-BE')} bruto is €${result.netMonthly.toFixed(0)} netto per maand in België. Bekijk de volledige berekening met RSZ, bedrijfsvoorheffing en alle inhoudingen.`,
+    description: `€${amount.toLocaleString('nl-BE')} bruto komt voor een alleenstaande bediende neer op ongeveer €${result.netMonthly.toFixed(0)} netto per maand (${SALARY_PERIOD}). Bekijk de berekening.`,
     openGraph: {
-      title: `€${amount.toLocaleString('nl-BE')} Bruto = €${result.netMonthly.toFixed(0)} Netto in België`,
+      title: `€${amount.toLocaleString('nl-BE')} bruto: ongeveer €${result.netMonthly.toFixed(0)} netto in België`,
     },
   };
 }
 
 export default function LoonPage({ params }: Props) {
-  const amount = parseInt(params.amount);
-  if (isNaN(amount) || amount <= 0) notFound();
+  const amount = Number(params.amount);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000) notFound();
 
   const result = calculateSalary({ ...getDefaultInput(), grossMonthly: amount });
   const relatedAmounts = salaryAmounts.filter((a) => a !== amount);
@@ -42,7 +42,7 @@ export default function LoonPage({ params }: Props) {
         €{amount.toLocaleString('nl-BE')} Bruto naar Netto in België
       </h1>
       <p className="text-lg text-gray-600 mb-8">
-        Met een bruto maandloon van <strong>{formatCurrency(amount)}</strong> ontvang je netto <strong className="text-teal-700">{formatCurrency(result.netMonthly)}</strong> per maand in België (2026). Dat is {formatCurrency(result.netYearly)} netto per jaar.
+        Voor een voltijdse alleenstaande bediende zonder kinderen of voordelen is <strong>{formatCurrency(amount)}</strong> bruto ongeveer <strong className="text-teal-700">{formatCurrency(result.netMonthly)}</strong> netto per maand ({SALARY_PERIOD}).
       </p>
 
       {/* Quick summary card */}
@@ -53,7 +53,7 @@ export default function LoonPage({ params }: Props) {
             <div className="text-2xl font-bold text-gray-900">{formatCurrency(amount)}</div>
           </div>
           <div>
-            <div className="text-sm text-teal-600">RSZ-bijdrage</div>
+            <div className="text-sm text-teal-600">RSZ na werkbonus</div>
             <div className="text-2xl font-bold text-blue-600">- {formatCurrency(result.rszContribution)}</div>
           </div>
           <div>
@@ -61,7 +61,7 @@ export default function LoonPage({ params }: Props) {
             <div className="text-2xl font-bold text-red-600">- {formatCurrency(result.bedrijfsvoorheffing)}</div>
           </div>
           <div>
-            <div className="text-sm text-teal-600">Netto maandloon</div>
+            <div className="text-sm text-teal-600">Geschat netto</div>
             <div className="text-2xl font-bold text-teal-700">{formatCurrency(result.netMonthly)}</div>
           </div>
         </div>
@@ -73,13 +73,13 @@ export default function LoonPage({ params }: Props) {
       <div className="mt-12 prose prose-lg max-w-none">
         <h2>Hoeveel hou je netto over van {formatCurrency(amount)} bruto?</h2>
         <p>
-          Als werknemer in België met een bruto maandloon van {formatCurrency(amount)} betaal je maandelijks {formatCurrency(result.rszContribution)} aan RSZ-bijdragen (13,07% van je brutoloon). Na aftrek van de RSZ-bijdrage bedraagt je belastbaar inkomen {formatCurrency(result.taxableIncome)} per maand.
+          In dit voorbeeld is de RSZ-bijdrage vóór werkbonus {formatCurrency(result.rszBeforeBonus)} (13,07%). {result.werkbonus > 0 && <>Na {formatCurrency(result.werkbonus)} sociale werkbonus blijft {formatCurrency(result.rszContribution)} RSZ over. </>}Het belastbare maandloon na RSZ is {formatCurrency(result.taxableIncome)}.
         </p>
         <p>
-          Op dit belastbaar inkomen wordt bedrijfsvoorheffing ingehouden van {formatCurrency(result.bedrijfsvoorheffing)} per maand. De bijzondere bijdrage voor de sociale zekerheid bedraagt {formatCurrency(result.bijzondereBijdrage)}.
+          De bedrijfsvoorheffing is {formatCurrency(result.bedrijfsvoorheffing)}. {result.fiscalWerkbonus > 0 && <>Daarin zit de fiscale werkbonus van {formatCurrency(result.fiscalWerkbonus)} al verwerkt. </>}De geschatte bijzondere bijdrage voor de sociale zekerheid is {formatCurrency(result.bijzondereBijdrage)}.
         </p>
         <p>
-          Na alle inhoudingen hou je netto <strong>{formatCurrency(result.netMonthly)}</strong> per maand over, oftewel <strong>{formatCurrency(result.netYearly)}</strong> per jaar. De effectieve belastingdruk op je loon is {result.effectiveTaxRate.toFixed(1)}%.
+          In dit voorbeeld blijft er naar schatting <strong>{formatCurrency(result.netMonthly)}</strong> netto per maand over. De genoemde inhoudingen samen bedragen {result.effectiveTaxRate.toFixed(1)}% van het brutoloon.
         </p>
 
         <h2>Volledige berekening {formatCurrency(amount)} bruto naar netto</h2>
@@ -87,23 +87,26 @@ export default function LoonPage({ params }: Props) {
           <table className="min-w-full">
             <tbody>
               <tr><td className="font-medium">Bruto maandloon</td><td className="text-right">{formatCurrency(amount)}</td></tr>
-              <tr><td>RSZ-bijdrage (13,07%)</td><td className="text-right text-blue-600">- {formatCurrency(result.rszContribution)}</td></tr>
+              <tr><td>RSZ vóór werkbonus (13,07%)</td><td className="text-right text-blue-600">- {formatCurrency(result.rszBeforeBonus)}</td></tr>
+              {result.werkbonus > 0 && <tr><td>Sociale werkbonus</td><td className="text-right text-green-700">+ {formatCurrency(result.werkbonus)}</td></tr>}
               <tr><td>Belastbaar inkomen</td><td className="text-right">{formatCurrency(result.taxableIncome)}</td></tr>
-              <tr><td>Bedrijfsvoorheffing</td><td className="text-right text-red-600">- {formatCurrency(result.bedrijfsvoorheffing)}</td></tr>
+              <tr><td>Bedrijfsvoorheffing na korting</td><td className="text-right text-red-600">- {formatCurrency(result.bedrijfsvoorheffing)}</td></tr>
               <tr><td>Bijzondere bijdrage SZ</td><td className="text-right text-red-600">- {formatCurrency(result.bijzondereBijdrage)}</td></tr>
               <tr className="font-bold border-t-2"><td>Netto maandloon</td><td className="text-right text-teal-700">{formatCurrency(result.netMonthly)}</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h2>Jaaroverzicht bij {formatCurrency(amount)} bruto per maand</h2>
+        <h2>Projectie van 12 gelijke maanden</h2>
+        <p>Maandbedragen maal twaalf, zonder eindejaarspremie, vakantiegeld of belastingafrekening. Dit is geen werkelijk jaarloon.</p>
         <div className="overflow-x-auto">
           <table className="min-w-full">
             <tbody>
               <tr><td className="font-medium">Bruto jaarloon</td><td className="text-right">{formatCurrency(result.grossYearly)}</td></tr>
-              <tr><td>Totaal RSZ per jaar</td><td className="text-right">- {formatCurrency(result.rszContribution * 12)}</td></tr>
-              <tr><td>Totaal bedrijfsvoorheffing per jaar</td><td className="text-right">- {formatCurrency(result.bedrijfsvoorheffing * 12)}</td></tr>
-              <tr className="font-bold border-t-2"><td>Netto jaarloon</td><td className="text-right text-teal-700">{formatCurrency(result.netYearly)}</td></tr>
+              <tr><td>RSZ na werkbonus × 12</td><td className="text-right">- {formatCurrency(result.rszContribution * 12)}</td></tr>
+              <tr><td>Bedrijfsvoorheffing × 12</td><td className="text-right">- {formatCurrency(result.bedrijfsvoorheffing * 12)}</td></tr>
+              <tr><td>Bijzondere bijdrage SZ × 12</td><td className="text-right">- {formatCurrency(result.bijzondereBijdrage * 12)}</td></tr>
+              <tr className="font-bold border-t-2"><td>Geschat netto × 12</td><td className="text-right text-teal-700">{formatCurrency(result.netYearly)}</td></tr>
             </tbody>
           </table>
         </div>
