@@ -1,33 +1,41 @@
-// Belgian salary calculation engine (2025/2026)
+/**
+ * Indicatieve gewone maandbezoldiging: voltijds, vaste maandlonen,
+ * Belgische rijksinwoner met een arbeidsovereenkomst, november–december 2026.
+ * Bedrijfsvoorheffing: KB/WIB 92 Bijlage III, KB 11 december 2025
+ * (2025009487), gewijzigd door KB 24 juli 2026 (2026005690) en
+ * KB 27 september 2026 (2026007167), nrs. 12, 25–46.
+ * RSZ: werkbonus vanaf 1 september 2026 en bijzondere bijdrage 2026/4.
+ * Dit is geen individueel loonbriefje of eindafrekening. Niet toepassen als
+ * bevestigd tarief voor 2027, op deeltijds werk of op onregelmatig kwartaalinkomen.
+ */
+export const SALARY_PERIOD = 'november–december 2026';
+export type Statuut = 'bediende' | 'arbeider';
+export type PartnerIncome = 'none' | 'low-earnings' | 'very-low-pension' | 'low-pension' | 'regular';
 
 export interface SalaryInput {
   grossMonthly: number;
   status: 'alleenstaand' | 'gehuwd' | 'samenwonend';
   kinderen: number;
   handicap: boolean;
-  companyCar: boolean;
-  companyCarValue: number;
-  maaltijdcheques: boolean;
-  maaltijdchequesValue: number;
+  alleenstaandeOuder?: boolean;
+  partnerIncome?: PartnerIncome;
   statuut?: Statuut;
+  maaltijdcheques: boolean;
 }
-
-export type Statuut = 'bediende' | 'arbeider';
 
 export interface SalaryResult {
   grossMonthly: number;
   grossYearly: number;
+  rszBeforeBonus: number;
   rszContribution: number;
   taxableIncome: number;
   werkbonus: number;
-  belastingVrijeSom: number;
+  fiscalWerkbonus: number;
   bedrijfsvoorheffing: number;
   bijzondereBijdrage: number;
   netMonthly: number;
   netYearly: number;
-  totalTaxes: number;
   effectiveTaxRate: number;
-  // Breakdown percentages
   rszPercent: number;
   bvPercent: number;
   bijzonderePercent: number;
@@ -35,64 +43,17 @@ export interface SalaryResult {
 }
 
 const RSZ_RATE = 0.1307;
+const TAX_FREE_REDUCTION = 3089.63;
+export const CHILD_WITHHOLDING_REDUCTION = [0, 684, 1644, 4344, 7488, 10884, 14292, 17712, 21492];
+const cents = (n: number) => Math.round((n + 1e-9) * 100) / 100;
 
-// Tax brackets (yearly taxable income)
-const TAX_BRACKETS = [
-  { limit: 15200, rate: 0.25 },
-  { limit: 26830, rate: 0.40 },
-  { limit: 46440, rate: 0.45 },
-  { limit: Infinity, rate: 0.50 },
-];
-
-// Base tax-free amount
-const BASE_TAX_FREE = 10160;
-
-// Extra tax-free per child
-const CHILD_TAX_FREE = [0, 1850, 4760, 8000, 9160]; // 0, 1, 2, 3, 4+ children
-
-function getTaxFreeAmount(kinderen: number, status: string, handicap: boolean): number {
-  let amount = BASE_TAX_FREE;
-
-  // Married/cohabiting with 1 income: higher threshold
-  if (status === 'gehuwd') {
-    amount += 1840;
-  }
-
-  // Children
-  if (kinderen > 0) {
-    if (kinderen <= 4) {
-      amount += CHILD_TAX_FREE[kinderen];
-    } else {
-      amount += CHILD_TAX_FREE[4] + (kinderen - 4) * 1300;
-    }
-  }
-
-  // Handicap
-  if (handicap) {
-    amount += 1850;
-  }
-
-  return amount;
+function payrollScale(annualBase: number): number {
+  if (annualBase <= 16710) return cents(annualBase * 0.2675);
+  if (annualBase <= 29500) return cents(4469.93 + (annualBase - 16710) * 0.428);
+  if (annualBase <= 51050) return cents(9944.05 + (annualBase - 29500) * 0.4815);
+  return cents(20320.38 + (annualBase - 51050) * 0.535);
 }
 
-function calculateProgressiveTax(yearlyTaxable: number): number {
-  if (yearlyTaxable <= 0) return 0;
-
-  let tax = 0;
-  let previousLimit = 0;
-
-  for (const bracket of TAX_BRACKETS) {
-    const taxableInBracket = Math.min(yearlyTaxable, bracket.limit) - previousLimit;
-    if (taxableInBracket <= 0) break;
-    tax += taxableInBracket * bracket.rate;
-    previousLimit = bracket.limit;
-  }
-
-  return tax;
-}
-
-// Sociale werkbonus, geldig vanaf 1 september 2026 (RSZ administratieve instructies 2026/3)
-// https://www.socialsecurity.be/employer/instructions/dmfa/nl/latest/instructions/deductions/workers_reductions/workbonus.html
 const WERKBONUS = {
   luikA: { lower: 2937.93, upper: 3403.62 },
   luikB: { lower: 2300.62, upper: 2937.93 },
@@ -100,111 +61,88 @@ const WERKBONUS = {
   arbeider: { maxA: 137.74, slopeA: 0.2958, maxB: 185.75, slopeB: 0.2915 },
 };
 
-function werkbonusLuik(s: number, max: number, slope: number, lower: number, upper: number): number {
-  if (s <= lower) return max;
-  if (s <= upper) return Math.max(0, max - slope * (s - lower));
-  return 0;
+function bonusPart(base: number, max: number, slope: number, { lower, upper }: { lower: number; upper: number }): number {
+  if (base > upper) return 0;
+  return cents(Math.max(0, max - slope * Math.max(0, base - lower)));
 }
 
-export function calculateWerkbonus(grossMonthly: number, statuut: Statuut = 'bediende'): number {
-  // Werkbonus = luik A + luik B, op basis van het voltijdse refertemaandloon (S)
-  const r = WERKBONUS[statuut];
-  const { luikA, luikB } = WERKBONUS;
-  const a = werkbonusLuik(grossMonthly, r.maxA, r.slopeA, luikA.lower, luikA.upper);
-  const b = werkbonusLuik(grossMonthly, r.maxB, r.slopeB, luikB.lower, luikB.upper);
-  return a + b;
+function workBonus(gross: number, statuut: Statuut, rsz: number) {
+  const { maxA, slopeA, maxB, slopeB } = WERKBONUS[statuut];
+  // Bij te weinig werknemersbijdrage eerst luik B verminderen.
+  const a = Math.min(rsz, bonusPart(gross, maxA, slopeA, WERKBONUS.luikA));
+  const b = Math.min(cents(rsz - a), bonusPart(gross, maxB, slopeB, WERKBONUS.luikB));
+  return { social: cents(a + b), fiscal: cents(cents(a * 0.3314) + cents(b * 0.63)) };
 }
 
-function calculateBijzondereBijdrage(grossMonthly: number, status: string): number {
-  const yearlyGross = grossMonthly * 12;
-  let quarterly = 0;
+function withholding(monthlyTaxable: number, input: SalaryInput, partnerIncome: PartnerIncome, fiscalBonus: number) {
+  const annualGrossTaxable = cents(monthlyTaxable * 12);
+  const annualBase = cents(annualGrossTaxable - Math.min(6070, cents(annualGrossTaxable * 0.3)));
+  const oneIncome = input.status === 'gehuwd' && (partnerIncome === 'none' || partnerIncome === 'very-low-pension');
+  const quotient = oneIncome ? Math.min(11780, cents(annualBase * 0.3)) : 0;
+  const beforeReductions = oneIncome
+    ? payrollScale(cents(annualBase - quotient)) + payrollScale(quotient) - 2 * TAX_FREE_REDUCTION
+    : payrollScale(annualBase) - TAX_FREE_REDUCTION;
 
-  if (status === 'alleenstaand' || status === 'samenwonend') {
-    if (yearlyGross <= 18592.02) {
-      quarterly = 0;
-    } else if (yearlyGross <= 21070.96) {
-      quarterly = yearlyGross * 0.0744 - 1382.42;
-    } else if (yearlyGross <= 60161.85) {
-      quarterly = 184.66;
-    } else if (yearlyGross <= 81578.20) {
-      quarterly = 184.66 + (yearlyGross - 60161.85) * 0.013;
-    } else {
-      quarterly = 463.07;
-    }
-  } else {
-    // Gehuwd (2 inkomens — we simplify with 1 income)
-    if (yearlyGross <= 18592.02) {
-      quarterly = 0;
-    } else if (yearlyGross <= 21070.96) {
-      quarterly = yearlyGross * 0.0744 - 1382.42;
-    } else if (yearlyGross <= 60161.85) {
-      quarterly = 184.66;
-    } else if (yearlyGross <= 81578.20) {
-      quarterly = 184.66 + (yearlyGross - 60161.85) * 0.013;
-    } else {
-      quarterly = 463.07;
-    }
+  const children = Number.isFinite(input.kinderen) ? Math.max(0, Math.trunc(input.kinderen)) : 0;
+  const childReduction = CHILD_WITHHOLDING_REDUCTION[Math.min(children, 8)] + Math.max(0, children - 8) * 3780;
+  const singleParent = input.status !== 'gehuwd' && input.alleenstaandeOuder && children > 0;
+  const partnerReduction = input.status === 'gehuwd'
+    ? (partnerIncome === 'low-earnings' ? 1740 : partnerIncome === 'low-pension' ? 3474 : 0)
+    : 0;
+  const yearly = beforeReductions - childReduction - (input.handicap ? 648 : 0)
+    - (singleParent ? 636 : 0) - partnerReduction;
+  const beforeBonus = Math.max(0, cents(yearly / 12));
+  return { amount: cents(Math.max(0, beforeBonus - fiscalBonus)), appliedBonus: Math.min(beforeBonus, fiscalBonus) };
+}
+
+// RSZ-maandbedragen bij een stabiel kwartaal. Wisselende lonen of een premie
+// kunnen de bijzondere bijdrage bij de laatste betaling van het kwartaal wijzigen.
+function specialContribution(rszBase: number, jointAssessment: boolean, secondIncome: boolean): number {
+  if (jointAssessment) {
+    const minimum = secondIncome && rszBase >= 1095.10 ? 5.15 : 0;
+    if (rszBase <= 1945.38) return minimum;
+    if (rszBase <= 2190.18) return cents(Math.max(minimum, (rszBase - 1945.38) * 0.059));
+    return cents(Math.min(secondIncome ? 51.64 : 60.94, 14.44 + (rszBase - 2190.18) * 0.011));
   }
-
-  return Math.max(0, quarterly / 3); // Monthly
+  if (rszBase <= 1945.38) return 0;
+  if (rszBase <= 2190.18) return cents((rszBase - 1945.38) * 0.0422);
+  if (rszBase <= 3737) return cents(10.33 + (rszBase - 2190.18) * 0.011);
+  if (rszBase <= 4100) return cents(27.35 + (rszBase - 3737) * 0.0338);
+  return cents(Math.min(60.94, 39.61 + (rszBase - 4100) * 0.011));
 }
 
 export function calculateSalary(input: SalaryInput): SalaryResult {
-  const { grossMonthly, status, kinderen, handicap, statuut = 'bediende' } = input;
-  const grossYearly = grossMonthly * 12;
-
-  // 1. RSZ contribution
-  const rszMonthly = grossMonthly * RSZ_RATE;
-  const rszYearly = rszMonthly * 12;
-
-  // 2. Werkbonus (RSZ reduction), never more than the contribution itself
-  const werkbonus = Math.min(rszMonthly, calculateWerkbonus(grossMonthly, statuut));
-
-  // 3. Effective RSZ
-  const effectiveRszMonthly = Math.max(0, rszMonthly - werkbonus);
-
-  // 4. Taxable income (yearly)
-  const taxableYearly = grossYearly - rszYearly;
-  const taxableMonthly = grossMonthly - rszMonthly;
-
-  // 5. Tax-free amount
-  const belastingVrijeSom = getTaxFreeAmount(kinderen, status, handicap);
-
-  // 6. Progressive tax on yearly taxable minus tax-free
-  const yearlyTax = calculateProgressiveTax(taxableYearly);
-  const taxReduction = calculateProgressiveTax(belastingVrijeSom);
-  const effectiveYearlyTax = Math.max(0, yearlyTax - taxReduction);
-
-  // 7. Monthly withholding tax (bedrijfsvoorheffing)
-  const bedrijfsvoorheffingMonthly = effectiveYearlyTax / 12;
-
-  // 8. Bijzondere bijdrage sociale zekerheid
-  const bijzondereBijdrage = calculateBijzondereBijdrage(grossMonthly, status);
-
-  // 9. Net salary
-  const netMonthly = grossMonthly - effectiveRszMonthly - bedrijfsvoorheffingMonthly - bijzondereBijdrage;
-  const netYearly = netMonthly * 12;
-
-  const totalTaxes = effectiveRszMonthly + bedrijfsvoorheffingMonthly + bijzondereBijdrage;
-  const effectiveTaxRate = grossMonthly > 0 ? (totalTaxes / grossMonthly) * 100 : 0;
+  const statuut = input.statuut ?? 'bediende';
+  const gross = cents(Number.isFinite(input.grossMonthly) ? Math.min(1_000_000, Math.max(0, input.grossMonthly)) : 0);
+  const partnerIncome = input.partnerIncome ?? 'regular';
+  const rszBase = cents(gross * (statuut === 'arbeider' ? 1.08 : 1));
+  const rszBeforeBonus = cents(rszBase * RSZ_RATE);
+  const bonus = workBonus(gross, statuut, rszBeforeBonus);
+  const rszContribution = cents(rszBeforeBonus - bonus.social);
+  const taxableIncome = cents(gross - rszContribution);
+  const tax = withholding(taxableIncome, input, partnerIncome, bonus.fiscal);
+  const bijzondereBijdrage = specialContribution(rszBase, input.status === 'gehuwd', partnerIncome === 'regular');
+  const deductions = cents(rszContribution + tax.amount + bijzondereBijdrage);
+  const netMonthly = cents(gross - deductions);
+  const percent = (amount: number) => gross > 0 ? amount / gross * 100 : 0;
 
   return {
-    grossMonthly,
-    grossYearly,
-    rszContribution: effectiveRszMonthly,
-    taxableIncome: taxableMonthly,
-    werkbonus,
-    belastingVrijeSom,
-    bedrijfsvoorheffing: bedrijfsvoorheffingMonthly,
+    grossMonthly: gross,
+    grossYearly: cents(gross * 12),
+    rszBeforeBonus,
+    rszContribution,
+    taxableIncome,
+    werkbonus: bonus.social,
+    fiscalWerkbonus: tax.appliedBonus,
+    bedrijfsvoorheffing: tax.amount,
     bijzondereBijdrage,
-    netMonthly: Math.max(0, netMonthly),
-    netYearly: Math.max(0, netYearly),
-    totalTaxes,
-    effectiveTaxRate,
-    rszPercent: grossMonthly > 0 ? (effectiveRszMonthly / grossMonthly) * 100 : 0,
-    bvPercent: grossMonthly > 0 ? (bedrijfsvoorheffingMonthly / grossMonthly) * 100 : 0,
-    bijzonderePercent: grossMonthly > 0 ? (bijzondereBijdrage / grossMonthly) * 100 : 0,
-    netPercent: grossMonthly > 0 ? (Math.max(0, netMonthly) / grossMonthly) * 100 : 0,
+    netMonthly,
+    netYearly: cents(netMonthly * 12),
+    effectiveTaxRate: percent(deductions),
+    rszPercent: percent(rszContribution),
+    bvPercent: percent(tax.amount),
+    bijzonderePercent: percent(bijzondereBijdrage),
+    netPercent: percent(netMonthly),
   };
 }
 
@@ -214,10 +152,8 @@ export function getDefaultInput(): SalaryInput {
     status: 'alleenstaand',
     kinderen: 0,
     handicap: false,
-    companyCar: false,
-    companyCarValue: 0,
     maaltijdcheques: false,
-    maaltijdchequesValue: 8,
+    statuut: 'bediende',
   };
 }
 

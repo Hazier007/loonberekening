@@ -18,17 +18,22 @@ const sources: Source[] = [
   {
     name: 'FOD Financiën — Bedrijfsvoorheffing',
     url: 'https://financien.belgium.be/nl/ondernemingen/personeel_en_loon/bedrijfsvoorheffing',
-    usage: 'Basis voor de belastingschijven en het belastingvrije minimum die onze calculator gebruikt om de bedrijfsvoorheffing (de voorheffing die van je brutoloon wordt ingehouden) te schatten. Onze calculator benadert dit met vereenvoudigde schijven — voor je exacte, officiële bedrijfsvoorheffingsbarema kan je deze pagina raadplegen.',
+    usage: 'Achtergrond en sleutelformules voor de bedrijfsvoorheffing. De maandelijkse voorheffing is een voorschot op de belasting, niet de definitieve belastingafrekening.',
   },
   {
-    name: 'RSZ (Rijksdienst voor Sociale Zekerheid)',
-    url: 'https://www.rsz.fgov.be/nl',
-    usage: 'De RSZ-werknemersbijdrage van 13,07% die op elk brutoloon wordt ingehouden, plus de drempels en bedragen van de werkbonus en de bijzondere bijdrage sociale zekerheid in onze calculator, zijn gebaseerd op de tarieven die RSZ publiceert.',
+    name: 'Belgisch Staatsblad — Bedrijfsvoorheffing vanaf 1 november 2026',
+    url: 'https://www.ejustice.just.fgov.be/cgi/article_body.pl?caller=summary&language=fr&numac=2026007167&pub_date=26-10-02',
+    usage: 'De aanpassing van de belastingvrije grondslag en de verminderingen voor de gezinssituatie in Bijlage III van het KB/WIB 92. Voor de werkbonus passen we ook het besluit van 24 juli 2026 toe.',
   },
   {
-    name: 'Sociale Zekerheid (portaalsite)',
-    url: 'https://www.socialsecurity.be/',
-    usage: 'We gebruiken dit portaal als algemene achtergrondbron om de werking van de Belgische sociale zekerheid te duiden in onze uitleg-artikelen, bijvoorbeeld over RSZ-bijdragen en de werkbonus.',
+    name: 'RSZ — Sociale werkbonus',
+    url: 'https://www.socialsecurity.be/employer/instructions/dmfa/nl/latest/instructions/deductions/workers_reductions/workbonus.html',
+    usage: 'De bedragen vanaf 1 september 2026 voor luik A en B, met afzonderlijke bedragen voor aangifte aan 100% en 108%.',
+  },
+  {
+    name: 'RSZ — Bijzondere bijdrage sociale zekerheid',
+    url: 'https://www.socialsecurity.be/employer/instructions/dmfa/nl/latest/instructions/special_contributions/other_specialcontributions/specialsocialsecuritycontribution.html',
+    usage: 'Schatting van de voorlopige maandelijkse inhouding voor een stabiel kwartaal, niet van de definitieve bijdrage.',
   },
   {
     name: 'Statbel — Lonen en arbeidskosten',
@@ -62,7 +67,7 @@ export default function BronnenPage() {
       <div className="bg-gradient-to-r from-teal-50 to-green-50 rounded-2xl p-6 mb-8 border border-teal-100">
         <p className="text-lg text-gray-700 leading-relaxed mb-0">
           Loonberekening.be baseert zich op publiek beschikbare, officiële Belgische bronnen. Hieronder lees je
-          per bron precies waarvoor we die gebruiken. Links zijn laatst gecontroleerd op 15 september 2026.
+          per bron precies waarvoor we die gebruiken. De calculator hieronder gebruikt de regels voor november en december 2026.
         </p>
       </div>
 
@@ -83,8 +88,8 @@ export default function BronnenPage() {
       <article className="prose prose-lg max-w-none mt-10">
         <h2 className="text-2xl font-bold text-gray-900">Methodologie</h2>
         <p>
-          Onze calculator herrekent bovenstaande officiële tarieven naar een vereenvoudigd model (RSZ-bijdrage,
-          werkbonus, bijzondere bijdrage sociale zekerheid en een progressieve schatting van de bedrijfsvoorheffing).
+          Onze calculator schat een gewoon, vast voltijds maandloon (zonder voordelen of premies).
+          Voor de bedrijfsvoorheffing houdt de berekening rekening met forfaitaire beroepskosten en de fiscale werkbonus.
           Dat maakt het resultaat <strong>indicatief</strong>: voor je exacte nettoloon blijft je loonfiche, je
           sociaal secretariaat of boekhouder de referentie. Meer over wie deze site maakt en hoe we cijfers actueel
           houden vind je op <Link href="/over-ons" className="text-teal-700 underline">onze over-ons pagina</Link>.

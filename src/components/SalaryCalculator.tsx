@@ -1,25 +1,21 @@
 'use client';
 
 import { useState, useMemo, useRef } from 'react';
-import { calculateSalary, formatCurrency, type SalaryInput } from '@/lib/salary';
+import { calculateSalary, formatCurrency, getDefaultInput, SALARY_PERIOD, type PartnerIncome, type SalaryInput, type Statuut } from '@/lib/salary';
 import { trackEvent, grossBucket } from '@/lib/analytics';
 import SalaryBreakdown from './SalaryBreakdown';
 
 interface Props {
   initialGross?: number;
   compact?: boolean;
+  initialStatuut?: Statuut;
 }
 
-export default function SalaryCalculator({ initialGross = 3000, compact = false }: Props) {
+export default function SalaryCalculator({ initialGross = 3000, compact = false, initialStatuut = 'bediende' }: Props) {
   const [input, setInput] = useState<SalaryInput>({
+    ...getDefaultInput(),
     grossMonthly: initialGross,
-    status: 'alleenstaand',
-    kinderen: 0,
-    handicap: false,
-    companyCar: false,
-    companyCarValue: 0,
-    maaltijdcheques: false,
-    maaltijdchequesValue: 8,
+    statuut: initialStatuut,
   });
   const [view, setView] = useState<'maandelijks' | 'jaarlijks'>('maandelijks');
 
@@ -66,10 +62,25 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
                 inputMode="decimal"
                 autoComplete="transaction-amount"
                 value={input.grossMonthly}
-                onChange={(e) => updateInput({ grossMonthly: Math.max(0, Number(e.target.value)) })}
+                onChange={(e) => updateInput({ grossMonthly: Math.min(1_000_000, Math.max(0, Number(e.target.value))) })}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg text-lg font-semibold focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                 min="0"
+                max="1000000"
+                step="0.01"
               />
+            </div>
+
+            <div>
+              <label htmlFor="statuut" className="block text-sm font-medium text-gray-700 mb-1">Statuut</label>
+              <select
+                id="statuut"
+                value={input.statuut}
+                onChange={(e) => updateInput({ statuut: e.target.value as Statuut })}
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="bediende">Bediende</option>
+                <option value="arbeider">Arbeider (RSZ op 108%)</option>
+              </select>
             </div>
 
             <div>
@@ -88,6 +99,28 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
               </select>
             </div>
 
+            {input.status === 'gehuwd' && (
+              <div>
+                <label htmlFor="partner-inkomen" className="block text-sm font-medium text-gray-700 mb-1">Inkomen van je partner</label>
+                <select
+                  id="partner-inkomen"
+                  value={input.partnerIncome ?? 'regular'}
+                  onChange={(e) => updateInput({ partnerIncome: e.target.value as PartnerIncome })}
+                  aria-describedby="partner-inkomen-uitleg"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="regular">Boven de bijzondere inkomensgrenzen</option>
+                  <option value="none">Geen beroeps- of pensioeninkomen</option>
+                  <option value="low-earnings">Werkinkomen tot €290</option>
+                  <option value="very-low-pension">Alleen pensioen of rente tot €174</option>
+                  <option value="low-pension">Alleen pensioen of rente boven €174 tot €579</option>
+                </select>
+                <p id="partner-inkomen-uitleg" className="mt-1 text-xs text-gray-600">
+                  De maandgrenzen gelden na sociale bijdragen en daarna 20% forfaitaire aftrek, niet op het gestorte nettobedrag.
+                </p>
+              </div>
+            )}
+
             <div>
               <label htmlFor="kinderen" className="block text-sm font-medium text-gray-700 mb-1">Kinderen ten laste</label>
               <select
@@ -98,11 +131,24 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
                 onChange={(e) => updateInput({ kinderen: Number(e.target.value) })}
                 className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
               >
-                {[0, 1, 2, 3, 4, 5].map((n) => (
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
                   <option key={n} value={n}>{n} {n === 1 ? 'kind' : 'kinderen'}</option>
                 ))}
               </select>
+              {input.status === 'gehuwd' && (
+                <p className="mt-1 text-xs text-gray-600">Tel alleen de kinderen waarvoor jij de vermindering krijgt.</p>
+              )}
             </div>
+
+            {input.kinderen > 0 && input.status !== 'gehuwd' && (
+              <label htmlFor="alleenstaande-ouder" className="flex items-center gap-3 text-sm text-gray-700">
+                <input id="alleenstaande-ouder" type="checkbox" checked={input.alleenstaandeOuder ?? false}
+                  onChange={(e) => updateInput({ alleenstaandeOuder: e.target.checked })}
+                  className="w-4 h-4 text-teal-600 rounded"
+                />
+                Ik kom in aanmerking voor de vermindering als alleenstaande ouder
+              </label>
+            )}
 
             {!compact && (
               <>
@@ -132,24 +178,6 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
                   <label htmlFor="maaltijdcheques" className="text-sm text-gray-700">Maaltijdcheques</label>
                 </div>
 
-                {input.maaltijdcheques && (
-                  <div>
-                    <label htmlFor="maaltijdcheques-waarde" className="block text-sm font-medium text-gray-700 mb-1">Waarde maaltijdcheque (€/dag)</label>
-                    <input
-                      id="maaltijdcheques-waarde"
-                      name="maaltijdchequesValue"
-                      type="number"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={input.maaltijdchequesValue}
-                      onChange={(e) => updateInput({ maaltijdchequesValue: Number(e.target.value) })}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
-                      min="0"
-                      max="8"
-                      step="0.5"
-                    />
-                  </div>
-                )}
               </>
             )}
           </div>
@@ -162,12 +190,16 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
             <div className="flex bg-gray-100 rounded-lg p-1">
               <button
                 onClick={() => setView('maandelijks')}
+                type="button"
+                aria-pressed={view === 'maandelijks'}
                 className={`px-3 py-1 text-sm rounded-md font-medium ${view === 'maandelijks' ? 'bg-white shadow text-teal-700' : 'text-gray-600'}`}
               >
                 Maand
               </button>
               <button
                 onClick={() => setView('jaarlijks')}
+                type="button"
+                aria-pressed={view === 'jaarlijks'}
                 className={`px-3 py-1 text-sm rounded-md font-medium ${view === 'jaarlijks' ? 'bg-white shadow text-teal-700' : 'text-gray-600'}`}
               >
                 Jaar
@@ -176,10 +208,15 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
           </div>
 
           {/* Big net amount */}
-          <div className="bg-teal-50 rounded-xl p-4 mb-4">
-            <p className="text-sm text-teal-700 font-medium">Netto {view === 'jaarlijks' ? 'per jaar' : 'per maand'}</p>
+          <div className="bg-teal-50 rounded-xl p-4 mb-4" aria-live="polite">
+            <p className="text-sm text-teal-700 font-medium">{view === 'jaarlijks' ? 'Netto over 12 gelijke maanden' : 'Geschat netto per maand'}</p>
             <p className="text-3xl font-bold text-teal-800">{formatCurrency(result.netMonthly * multiplier)}</p>
           </div>
+
+          <p className="mb-4 text-xs text-gray-600">
+            {SALARY_PERIOD} · Vast voltijds loon in België. Zonder premies, vakantiegeld of voordelen.
+            Niet voor deeltijdse arbeid of bijzondere fiscale situaties, zoals het jaar van je huwelijk.
+          </p>
 
           {/* Breakdown table */}
           <div className="space-y-2">
@@ -188,23 +225,26 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
               <span className="font-medium">{formatCurrency(result.grossMonthly * multiplier)}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-gray-100">
-              <span className="text-gray-600">RSZ-bijdrage (13,07%)</span>
-              <span className="font-medium text-blue-600">- {formatCurrency(result.rszContribution * multiplier)}</span>
+              <span className="text-gray-600">RSZ vóór werkbonus ({input.statuut === 'arbeider' ? '13,07% op 108%' : '13,07%'})</span>
+              <span className="font-medium text-blue-600">- {formatCurrency(result.rszBeforeBonus * multiplier)}</span>
             </div>
             {result.werkbonus > 0 && (
               <div className="flex justify-between py-1.5 border-b border-gray-100">
-                <span className="text-gray-600">Werkbonus</span>
+                <span className="text-gray-600">Sociale werkbonus</span>
                 <span className="font-medium text-green-600">+ {formatCurrency(result.werkbonus * multiplier)}</span>
               </div>
             )}
             <div className="flex justify-between py-1.5 border-b border-gray-100">
-              <span className="text-gray-600">Belastbaar inkomen</span>
+              <span className="text-gray-600">Belastbaar loon na RSZ</span>
               <span className="font-medium">{formatCurrency(result.taxableIncome * multiplier)}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-gray-100">
-              <span className="text-gray-600">Bedrijfsvoorheffing</span>
+              <span className="text-gray-600">Bedrijfsvoorheffing na korting</span>
               <span className="font-medium text-red-600">- {formatCurrency(result.bedrijfsvoorheffing * multiplier)}</span>
             </div>
+            {result.fiscalWerkbonus > 0 && (
+              <p className="text-xs text-gray-600">Inbegrepen: {formatCurrency(result.fiscalWerkbonus * multiplier)} fiscale werkbonus.</p>
+            )}
             <div className="flex justify-between py-1.5 border-b border-gray-100">
               <span className="text-gray-600">Bijzondere bijdrage SZ</span>
               <span className="font-medium text-red-600">- {formatCurrency(result.bijzondereBijdrage * multiplier)}</span>
@@ -216,14 +256,14 @@ export default function SalaryCalculator({ initialGross = 3000, compact = false 
           </div>
 
           <div className="mt-3 text-center text-sm text-gray-500">
-            Effectieve belastingdruk: <span className="font-semibold text-gray-700">{result.effectiveTaxRate.toFixed(1)}%</span>
+            Totale inhoudingen: <span className="font-semibold text-gray-700">{result.effectiveTaxRate.toFixed(1)}%</span>
           </div>
 
           <SalaryBreakdown result={result} />
 
           {input.maaltijdcheques && (
             <div className="mt-4 p-3 bg-amber-50 rounded-lg text-sm text-amber-800">
-              <strong>Maaltijdcheques:</strong> ~{formatCurrency(input.maaltijdchequesValue * 20 * (view === 'jaarlijks' ? 12 : 1))} extra {view === 'jaarlijks' ? 'per jaar' : 'per maand'} (netto voordeel)
+              <strong>Maaltijdcheques:</strong> de cheques zijn geen nettoloon. Je eigen bijdrage per cheque kan je gestorte nettoloon verlagen en is niet in deze schatting verwerkt.
             </div>
           )}
         </div>

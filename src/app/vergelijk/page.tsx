@@ -3,34 +3,13 @@
 import { useState } from 'react';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Link from 'next/link';
-import { calculateSalary, formatCurrency } from '@/lib/salary';
+import { calculateSalary, formatCurrency, getDefaultInput, SALARY_PERIOD } from '@/lib/salary';
 
 export default function VergelijkPage() {
   const [bruto, setBruto] = useState(3000);
 
-  // Bereken voor alle 3 statuten
-  const bediende = calculateSalary({
-    grossMonthly: bruto,
-    status: 'alleenstaand',
-    kinderen: 0,
-    handicap: false,
-    companyCar: false,
-    companyCarValue: 0,
-    maaltijdcheques: true,
-    maaltijdchequesValue: 8,
-  });
-
-  const arbeider = calculateSalary({
-    grossMonthly: bruto,
-    status: 'alleenstaand',
-    kinderen: 0,
-    handicap: false,
-    companyCar: false,
-    companyCarValue: 0,
-    maaltijdcheques: false,
-    maaltijdchequesValue: 8,
-    statuut: 'arbeider',
-  });
+  const bediende = calculateSalary({ ...getDefaultInput(), grossMonthly: bruto });
+  const arbeider = calculateSalary({ ...getDefaultInput(), grossMonthly: bruto, statuut: 'arbeider' });
 
   // Voor zelfstandige: hogere RSZ (20.5% ipv 13.07%)
   const zelfstandigeRSZ = bruto * 0.205;
@@ -50,7 +29,7 @@ export default function VergelijkPage() {
 
       <div className="bg-gradient-to-r from-teal-50 to-blue-50 rounded-2xl p-6 mb-8 border border-teal-100">
         <p className="text-lg text-gray-700 leading-relaxed mb-0">
-          Vergelijk het nettoloon tussen verschillende statuten. Hetzelfde brutoloon kan leiden tot verschillend netto afhankelijk van je sociaal statuut.
+          De werknemersscenario’s schatten een vast voltijds maandloon in {SALARY_PERIOD} voor een alleenstaande zonder kinderen of voordelen. De zelfstandige is een aparte, vereenvoudigde schatting.
         </p>
       </div>
 
@@ -89,16 +68,17 @@ export default function VergelijkPage() {
 
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span>Bruto:</span><strong>{formatCurrency(bruto)}</strong></div>
-            <div className="flex justify-between text-red-600"><span>RSZ:</span><span>- {formatCurrency(bediende.rszContribution)}</span></div>
+            <div className="flex justify-between text-red-600"><span>RSZ vóór werkbonus:</span><span>- {formatCurrency(bediende.rszBeforeBonus)}</span></div>
             {bediende.werkbonus > 0 && (
               <div className="flex justify-between text-green-600"><span>Werkbonus:</span><span>+ {formatCurrency(bediende.werkbonus)}</span></div>
             )}
             <div className="flex justify-between text-red-600"><span>BV:</span><span>- {formatCurrency(bediende.bedrijfsvoorheffing)}</span></div>
+            <div className="flex justify-between text-red-600"><span>Bijzondere bijdrage SZ:</span><span>- {formatCurrency(bediende.bijzondereBijdrage)}</span></div>
             <div className="flex justify-between border-t pt-2 font-bold"><span>Netto:</span><span className="text-blue-700">{formatCurrency(bediende.netMonthly)}</span></div>
           </div>
 
           <div className="mt-4 bg-blue-100 rounded-lg p-3 text-xs text-blue-900">
-            <p className="mb-0">✓ Vaak maaltijdcheques (~€160/mnd extra)</p>
+            <p className="mb-0">Maaltijdcheques en eventuele eigen bijdrage zijn niet inbegrepen.</p>
           </div>
 
           <Link href="/bediende" className="block mt-4 text-center bg-blue-600 text-white font-semibold py-2 rounded-lg hover:bg-blue-700 transition-colors">
@@ -120,16 +100,17 @@ export default function VergelijkPage() {
 
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span>Bruto:</span><strong>{formatCurrency(bruto)}</strong></div>
-            <div className="flex justify-between text-red-600"><span>RSZ:</span><span>- {formatCurrency(arbeider.rszContribution)}</span></div>
+            <div className="flex justify-between text-red-600"><span>RSZ vóór werkbonus:</span><span>- {formatCurrency(arbeider.rszBeforeBonus)}</span></div>
             {arbeider.werkbonus > 0 && (
               <div className="flex justify-between text-green-600"><span>Werkbonus:</span><span>+ {formatCurrency(arbeider.werkbonus)}</span></div>
             )}
             <div className="flex justify-between text-red-600"><span>BV:</span><span>- {formatCurrency(arbeider.bedrijfsvoorheffing)}</span></div>
+            <div className="flex justify-between text-red-600"><span>Bijzondere bijdrage SZ:</span><span>- {formatCurrency(arbeider.bijzondereBijdrage)}</span></div>
             <div className="flex justify-between border-t pt-2 font-bold"><span>Netto:</span><span className="text-orange-700">{formatCurrency(arbeider.netMonthly)}</span></div>
           </div>
 
           <div className="mt-4 bg-orange-100 rounded-lg p-3 text-xs text-orange-900">
-            <p className="mb-0">✓ Dubbel vakantiegeld (~1 maandloon/jaar extra)</p>
+            <p className="mb-0">Vakantiegeld is niet inbegrepen in de maandvergelijking.</p>
           </div>
 
           <Link href="/arbeider" className="block mt-4 text-center bg-orange-600 text-white font-semibold py-2 rounded-lg hover:bg-orange-700 transition-colors">

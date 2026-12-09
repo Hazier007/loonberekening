@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Loonberekening Bediende België 2026 — Bruto Netto Calculator',
-  description: 'Bereken je nettoloon als bediende in België. Inclusief RSZ-bijdrage, bedrijfsvoorheffing, werkbonus en maaltijdcheques. Gratis bruto-netto calculator voor bedienden.',
+  description: 'Bereken je nettoloon als bediende in België. Inclusief RSZ-bijdrage, bedrijfsvoorheffing, en werkbonus, voor een vaste voltijdse maand. Gratis bruto-netto calculator voor bedienden.',
   openGraph: {
     title: 'Loonberekening Bediende België 2026',
     description: 'Bruto-netto calculator speciaal voor bedienden in België',
@@ -35,7 +35,7 @@ export default function BediendeCalc() {
 
       <div className="bg-gradient-to-r from-blue-50 to-teal-50 rounded-2xl p-6 mb-8 border border-blue-100">
         <p className="text-lg text-gray-700 leading-relaxed mb-0">
-          Als bediende in België betaal je 13,07% RSZ-bijdrage en bedrijfsvoorheffing op je loon. Met onze calculator bereken je precies hoeveel netto je overhoudt, inclusief eventuele voordelen zoals maaltijdcheques en werkbonus.
+          Als bediende in België betaal je 13,07% RSZ-bijdrage en bedrijfsvoorheffing op je loon. Met onze calculator schat je je vaste maandloon, inclusief werkbonus als die van toepassing is. Maaltijdcheques en andere voordelen zijn niet inbegrepen.
         </p>
       </div>
 

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import SalaryCalculator from '@/components/SalaryCalculator';
+import { calculateSalary, CHILD_WITHHOLDING_REDUCTION, formatCurrency, getDefaultInput, SALARY_PERIOD } from '@/lib/salary';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Bruto Netto Berekenen met Kinderen — Impact op Nettoloon',
-  description: 'Hoe beïnvloeden kinderen ten laste je nettoloon? Belastingvermindering van €1.750 per kind. Bereken het voordeel met onze calculator.',
+  description: 'Hoe beïnvloeden kinderen ten laste je nettoloon? Bekijk de vermindering van de bedrijfsvoorheffing bij kinderen ten laste en vergelijk twee loonvoorbeelden.',
   openGraph: {
     title: 'Loonberekening met Kinderen ten Laste',
     description: 'Bereken de impact van kinderen op je nettoloon in België',
@@ -22,6 +23,10 @@ export default function MetKinderenPage() {
     applicationCategory: 'FinanceApplication',
   };
 
+  const example = { ...getDefaultInput(), status: 'gehuwd' as const, partnerIncome: 'regular' as const, grossMonthly: 3500 };
+  const withoutChildren = calculateSalary(example);
+  const withChildren = calculateSalary({ ...example, kinderen: 2 });
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -35,7 +40,7 @@ export default function MetKinderenPage() {
 
       <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-6 mb-8 border border-purple-100">
         <p className="text-lg text-gray-700 leading-relaxed mb-0">
-          Kinderen ten laste verhogen je belastingvrije som, waardoor je minder bedrijfsvoorheffing betaalt en je nettoloon stijgt. Bereken hieronder het voordeel voor jouw situatie.
+          Kinderen ten laste kunnen de bedrijfsvoorheffing verlagen. Bekijk hieronder het verschil voor een vast voltijds maandloon in {SALARY_PERIOD}.
         </p>
       </div>
 
@@ -44,53 +49,22 @@ export default function MetKinderenPage() {
       <div className="mt-12 prose prose-lg max-w-none">
         <h2 className="text-3xl font-bold text-gray-900 mb-6">Hoeveel verhogen kinderen je nettoloon?</h2>
         <p className="text-lg text-gray-600 mb-6">
-          Elk kind ten laste verhoogt je <strong>belastingvrije som</strong>, waardoor je minder belasting betaalt. Het voordeel stijgt naarmate je meer kinderen hebt.
+          Bij de maandelijkse bedrijfsvoorheffing tellen deze bedragen mee als vermindering van de
+          jaarlijkse basisbelasting. Ze zijn geen voorspelling van het voordeel op je belastingafrekening.
         </p>
 
-        <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-6 border border-gray-200 shadow-md mb-8">
-          <div className="bg-white rounded-xl overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-purple-600">
-                <tr>
-                  <th className="text-left text-white font-semibold px-6 py-4">Aantal kinderen</th>
-                  <th className="text-right text-white font-semibold px-6 py-4">Extra vrijstelling</th>
-                  <th className="text-right text-white font-semibold px-6 py-4">Belastingbesparing (indicatief)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                <tr className="bg-white hover:bg-gray-50">
-                  <td className="px-6 py-4 font-medium text-gray-900">1 kind</td>
-                  <td className="px-6 py-4 text-right text-gray-700">+ €1.850</td>
-                  <td className="px-6 py-4 text-right font-bold text-green-700">~€463/jaar</td>
-                </tr>
-                <tr className="bg-gray-50 hover:bg-gray-100">
-                  <td className="px-6 py-4 font-medium text-gray-900">2 kinderen</td>
-                  <td className="px-6 py-4 text-right text-gray-700">+ €4.760</td>
-                  <td className="px-6 py-4 text-right font-bold text-green-700">~€1.190/jaar</td>
-                </tr>
-                <tr className="bg-white hover:bg-gray-50">
-                  <td className="px-6 py-4 font-medium text-gray-900">3 kinderen</td>
-                  <td className="px-6 py-4 text-right text-gray-700">+ €8.000</td>
-                  <td className="px-6 py-4 text-right font-bold text-green-700">~€2.000/jaar</td>
-                </tr>
-                <tr className="bg-gray-50 hover:bg-gray-100">
-                  <td className="px-6 py-4 font-medium text-gray-900">4 kinderen</td>
-                  <td className="px-6 py-4 text-right text-gray-700">+ €9.160</td>
-                  <td className="px-6 py-4 text-right font-bold text-green-700">~€2.290/jaar</td>
-                </tr>
-                <tr className="bg-white hover:bg-gray-50">
-                  <td className="px-6 py-4 font-medium text-gray-900">Per extra kind (5+)</td>
-                  <td className="px-6 py-4 text-right text-gray-700">+ €1.300</td>
-                  <td className="px-6 py-4 text-right font-bold text-green-700">~€325/jaar</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-4 bg-purple-50 rounded-lg p-4 border border-purple-200">
-            <p className="text-sm text-purple-900 mb-0">
-              💡 <strong>Let op:</strong> De exacte besparing hangt af van je inkomen en marginale belastingtarief. Hogere inkomens (45-50% schijf) besparen meer.
-            </p>
-          </div>
+        <div className="overflow-x-auto mb-8">
+          <table>
+            <thead>
+              <tr><th>Kinderen ten laste</th><th>Vermindering op jaarbasis</th><th>Per loonmaand (maximaal)</th></tr>
+            </thead>
+            <tbody>
+              {CHILD_WITHHOLDING_REDUCTION.slice(1).map((amount, index) => (
+                <tr key={amount}><td>{index + 1}</td><td>{formatCurrency(amount)}</td><td>{formatCurrency(amount / 12)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p>De bedrijfsvoorheffing kan niet lager dan nul worden. Daardoor kan het werkelijke verschil kleiner zijn.</p>
         </div>
 
         <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Wat betekent &quot;kind ten laste&quot;?</h2>
@@ -118,38 +92,23 @@ export default function MetKinderenPage() {
 
         <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Voorbeeld: Impact op nettoloon</h2>
         <p className="text-lg text-gray-600 mb-6">
-          Stel: je hebt een brutoloon van €3.500 per maand en 2 kinderen ten laste. Wat is de impact?
+          Voorbeeld: voltijdse bediende met {formatCurrency(example.grossMonthly)} bruto, gehuwd met een partner die ook werkt. De regeling geldt hier voor {SALARY_PERIOD}.
         </p>
-
         <div className="grid md:grid-cols-2 gap-6 mb-10">
-          <div className="bg-red-50 rounded-xl shadow-md border border-red-200 p-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-3">🚫 Zonder kinderen</h3>
-            <div className="space-y-2 text-gray-700">
-              <div className="flex justify-between"><span>Bruto:</span><strong>€3.500</strong></div>
-              <div className="flex justify-between"><span>RSZ:</span><span className="text-red-600">- €457</span></div>
-              <div className="flex justify-between"><span>Bedrijfsvoorheffing:</span><span className="text-red-600">- €680</span></div>
-              <div className="flex justify-between"><span>Bijz. bijdrage:</span><span className="text-red-600">- €65</span></div>
-              <div className="flex justify-between border-t pt-2 font-bold"><span>Netto:</span><span className="text-green-700">€2.298</span></div>
+          {[{ title: 'Zonder kinderen ten laste', result: withoutChildren }, { title: 'Met twee kinderen ten laste', result: withChildren }].map(({ title, result }) => (
+            <div key={title} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+              <h3 className="text-xl font-bold text-gray-900 mt-0">{title}</h3>
+              <div className="space-y-2 text-gray-700">
+                <div className="flex justify-between"><span>Bruto</span><strong>{formatCurrency(result.grossMonthly)}</strong></div>
+                <div className="flex justify-between"><span>RSZ</span><span>- {formatCurrency(result.rszContribution)}</span></div>
+                <div className="flex justify-between"><span>Bedrijfsvoorheffing</span><span>- {formatCurrency(result.bedrijfsvoorheffing)}</span></div>
+                <div className="flex justify-between"><span>Bijzondere bijdrage SZ</span><span>- {formatCurrency(result.bijzondereBijdrage)}</span></div>
+                <div className="flex justify-between border-t pt-2 font-bold"><span>Geschat netto</span><span>{formatCurrency(result.netMonthly)}</span></div>
+              </div>
             </div>
-          </div>
-
-          <div className="bg-green-50 rounded-xl shadow-md border border-green-200 p-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-3">👨‍👩‍👧‍👦 Met 2 kinderen</h3>
-            <div className="space-y-2 text-gray-700">
-              <div className="flex justify-between"><span>Bruto:</span><strong>€3.500</strong></div>
-              <div className="flex justify-between"><span>RSZ:</span><span className="text-red-600">- €457</span></div>
-              <div className="flex justify-between"><span>Bedrijfsvoorheffing:</span><span className="text-green-600">- €581</span></div>
-              <div className="flex justify-between"><span>Bijz. bijdrage:</span><span className="text-red-600">- €65</span></div>
-              <div className="flex justify-between border-t pt-2 font-bold"><span>Netto:</span><span className="text-green-700">€2.397</span></div>
-            </div>
-          </div>
+          ))}
         </div>
-
-        <div className="bg-green-50 rounded-xl p-6 mb-8">
-          <p className="text-lg font-semibold text-green-900 mb-0">
-            💰 Verschil: <strong>€99/maand extra netto</strong> dankzij 2 kinderen = <strong>€1.188/jaar</strong>
-          </p>
-        </div>
+        <p>In dit voorbeeld is de bedrijfsvoorheffing {formatCurrency(withChildren.netMonthly - withoutChildren.netMonthly)} per maand lager als de vermindering aan deze werknemer toegekend is.</p>
 
         <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Andere fiscale voordelen met kinderen</h2>
         
@@ -157,7 +116,7 @@ export default function MetKinderenPage() {
           {[
             { emoji: '👶', title: 'Kinderopvang', desc: 'Tot €15,70 per dag aftrekbaar van belastingen voor crèche, kinderdagverblijf of onthaalouder.' },
             { emoji: '🏫', title: 'Schoolkosten', desc: 'Sommige regio\'s geven schooltoelagen. Federaal zijn schoolkosten niet aftrekbaar.' },
-            { emoji: '👪', title: 'Alleenstaande ouder', desc: 'Extra vrijstelling van €1.850 voor alleenstaande ouders met kinderen ten laste.' },
+            { emoji: '👪', title: 'Alleenstaande ouder', desc: 'Wie aan de voorwaarden voldoet, krijgt vanaf november 2026 een bijkomende vermindering van de bedrijfsvoorheffing.' },
             { emoji: '♿', title: 'Kind met handicap', desc: 'Extra vrijstelling van €1.850 per gehandicapt kind bovenop de gewone kindvrijstelling.' },
           ].map((item) => (
             <div key={item.title} className="bg-white rounded-xl shadow-md border border-gray-200 p-6">

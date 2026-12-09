@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Over Loonberekening.be — Wie Zijn Wij?',
-  description: 'Loonberekening.be is een gratis online tool om je Belgische nettoloon te berekenen. Snel, accuraat en altijd up-to-date.',
+  description: 'Loonberekening.be schat je Belgische nettoloon voor een vaste voltijdse maand.',
   alternates: { canonical: 'https://loonberekening.be/over-ons' },
 };
 

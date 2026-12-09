@@ -4,7 +4,7 @@ import AmountCard from '@/components/AmountCard';
 import SectorCard from '@/components/SectorCard';
 import { salaryAmounts, sectors } from '@/lib/sectors';
 import Link from 'next/link';
-import { calculateSalary, getDefaultInput } from '@/lib/salary';
+import { calculateSalary, getDefaultInput, SALARY_PERIOD } from '@/lib/salary';
 
 // Gemiddeld bruto maandloon volgens Statbel (zie /gemiddeld-loon-belgie); netto wordt live berekend
 const AVG_GROSS = 3886;
@@ -57,14 +57,14 @@ export default function Home() {
             <div className="lg:col-span-5 pt-2 lg:pt-8">
               <div className="inline-flex items-center gap-2 bg-teal-100/60 text-teal-800 text-sm font-medium px-3 py-1.5 rounded-full mb-5">
                 <span className="w-2 h-2 bg-teal-500 rounded-full animate-pulse" />
-                Geüpdatet voor 2026
+                Loonregels {SALARY_PERIOD}
               </div>
               <h1 className="text-4xl md:text-5xl lg:text-[3.25rem] font-extrabold text-gray-900 leading-[1.1] mb-5">
                 Wat hou je netto
                 <span className="block text-teal-700">over van je loon?</span>
               </h1>
               <p className="text-lg text-gray-600 leading-relaxed mb-6 max-w-lg">
-                Bereken in seconden je nettoloon. Met alle Belgische inhoudingen: RSZ, bedrijfsvoorheffing, werkbonus en meer.
+                Schat je nettoloon voor een vaste voltijdse maand, met RSZ, werkbonus en bedrijfsvoorheffing.
               </p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-500">
                 <span className="flex items-center gap-1.5">
@@ -73,7 +73,7 @@ export default function Home() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <svg className="w-4 h-4 text-teal-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                  Actuele tarieven
+                  Regels eind 2026
                 </span>
                 <span className="flex items-center gap-1.5">
                   <svg className="w-4 h-4 text-teal-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
@@ -83,7 +83,7 @@ export default function Home() {
               {/* Bronnen */}
               <div className="mt-8 pt-6 border-t border-gray-200">
                 <p className="text-sm text-gray-500">
-                  Berekend met de officiële RSZ-tarieven, de werkbonus vanaf 1 september 2026 en de belastingschijven van de FOD Financiën.{' '}
+                  Volgens de RSZ-regels en de schalen voor bedrijfsvoorheffing in {SALARY_PERIOD}.{' '}
                   <Link href="/bronnen" className="text-teal-700 hover:underline">Bekijk onze bronnen</Link>
                 </p>
               </div>
@@ -109,7 +109,7 @@ export default function Home() {
               <div className="text-xs text-gray-500 mt-1">per maand (<Link href="/gemiddeld-loon-belgie" className="hover:underline">bron: Statbel</Link>)</div>
             </div>
             <div className="bg-gray-50 rounded-2xl p-6">
-              <div className="text-sm font-medium text-gray-600 mb-1">Netto op dat loon</div>
+              <div className="text-sm font-medium text-gray-600 mb-1">Geschat netto op dat loon</div>
               <div className="text-3xl font-bold text-gray-900">{formatEuro(avgNet)}</div>
               <div className="text-xs text-gray-500 mt-1">alleenstaande bediende, geen kinderen</div>
             </div>
@@ -132,13 +132,13 @@ export default function Home() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">Hoe werkt het?</h2>
-            <p className="text-gray-500 max-w-xl mx-auto">In drie simpele stappen weet je exact wat je netto overhoudt.</p>
+            <p className="text-gray-500 max-w-xl mx-auto">In drie stappen krijg je een schatting van je nettoloon.</p>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { step: '1', title: 'Vul je brutoloon in', desc: 'Voer je bruto maand- of jaarloon in. Kies je burgerlijke staat en het aantal kinderen ten laste.' },
+              { step: '1', title: 'Vul je brutoloon in', desc: 'Voer je bruto maandloon in. Kies je burgerlijke staat en het aantal kinderen ten laste.' },
               { step: '2', title: 'Bekijk de berekening', desc: 'We berekenen automatisch RSZ-bijdrage, bedrijfsvoorheffing, werkbonus en andere inhoudingen.' },
-              { step: '3', title: 'Ken je nettoloon', desc: 'Je ziet direct wat je netto overhoudt. Vergelijk verschillende scenario\'s om het beste te onderhandelen.' },
+              { step: '3', title: 'Ken je nettoloon', desc: 'Je ziet meteen een schatting van wat je netto overhoudt. Vergelijk verschillende scenario\'s om het beste te onderhandelen.' },
             ].map((item, i) => (
               <div key={item.step} className={`relative text-center ${i < 2 ? 'step-connector' : ''}`}>
                 <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-teal-700 text-white font-bold text-lg mb-4">

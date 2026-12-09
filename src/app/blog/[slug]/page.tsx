@@ -207,7 +207,7 @@ function BlogContent({ slug }: { slug: string }) {
       <>
         <h2>Waarom is er zo'n groot verschil?</h2>
         <p>België staat bekend om zijn hoge belastingdruk. Tussen je brutoloon en je nettoloon zitten meerdere afhoudingen die samen een flink stuk van je loon opslokken.</p>
-        <p>Gemiddeld hou je als alleenstaande werknemer <strong>55 tot 65%</strong> van je bruto over. Bij een brutoloon van €3.000 komt dat neer op zo'n €1.900 tot €2.050 netto. Niet niks, die hap.</p>
+        <p>Het nettopercentage verschilt met je brutoloon, je gezinssituatie en de werkbonus. Op de <Link href="/loon/3000">voorbeeldberekening voor €3.000 bruto</Link> zie je welke bedragen in een gewone voltijdse maand worden ingehouden.</p>
         <p>Maar waar gaat dat geld naartoe? Laten we het stap voor stap bekijken.</p>
 
         <h2>Stap 1: RSZ-bijdrage (13,07%)</h2>

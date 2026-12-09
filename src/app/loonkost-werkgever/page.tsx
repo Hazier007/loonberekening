@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Link from 'next/link';
-import { calculateSalary, getDefaultInput } from '@/lib/salary';
+import { calculateSalary, getDefaultInput, SALARY_PERIOD } from '@/lib/salary';
 
 const EMPLOYER_RSZ = 0.25; // patronale RSZ, afgerond, vóór structurele vermindering
 const eur = (n: number) =>
@@ -23,7 +23,7 @@ export default function LoonkostWerkgeverPage() {
 
         <div className="not-prose bg-white border-l-4 border-teal-600 rounded-r-xl p-5 mb-6 shadow-sm">
           <p className="text-gray-800 m-0">
-            <strong>Kort antwoord:</strong> reken op <strong>brutoloon × 1,25</strong> voor loon plus patronale RSZ, en op ongeveer <strong>brutoloon × 1,36</strong> als je verzekeringen, maaltijdcheques en groepsverzekering meetelt. Een werknemer met €3.000 bruto kost zo’n €3.750 tot €4.090 per maand en houdt daar netto {eur(net3000)} van over.
+            <strong>Kort antwoord:</strong> reken op <strong>brutoloon × 1,25</strong> voor loon plus patronale RSZ, en op ongeveer <strong>brutoloon × 1,36</strong> als je verzekeringen, maaltijdcheques en groepsverzekering meetelt. Een werknemer met €3.000 bruto kost zo’n €3.750 tot €4.090 per maand in dit voorbeeld. Voor een alleenstaande bediende zonder kinderen of voordelen is het geschatte nettoloon {eur(net3000)} ({SALARY_PERIOD}).
           </p>
         </div>
 
@@ -83,12 +83,12 @@ export default function LoonkostWerkgeverPage() {
           </tbody>
         </table>
         <p>
-          De totale loonkost bedraagt in dit voorbeeld <strong>136%</strong> van het brutoloon. De werknemer ontvangt netto {eur(net3000)} ({Math.round((net3000 / 3000) * 100)}% van bruto, alleenstaande zonder kinderen), terwijl de werkgever €4.091 betaalt. Het verschil — meer dan €2.000 per maand — gaat naar sociale bijdragen, belastingen en verzekeringen.
+          De totale loonkost bedraagt in dit voorbeeld <strong>136%</strong> van het brutoloon. De werknemer ontvangt netto {eur(net3000)} ({Math.round((net3000 / 3000) * 100)}% van bruto, alleenstaande zonder kinderen), terwijl de werkgever €4.091 betaalt. Het verschil omvat werkgeverskosten en de inhoudingen op het brutoloon.
         </p>
 
         <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Loonkost per brutoloon</h2>
         <p>
-          Loonkost hieronder = brutoloon + ongeveer 25% patronale RSZ, zonder extralegale voordelen en vóór verminderingen. Het nettoloon is berekend met onze calculator (alleenstaande bediende, geen kinderen).
+          Loonkost hieronder = brutoloon + ongeveer 25% patronale RSZ, zonder extralegale voordelen en vóór verminderingen. Het nettoloon is geschat voor een alleenstaande bediende zonder kinderen of voordelen ({SALARY_PERIOD}).
         </p>
         <table>
           <thead><tr><th>Bruto</th><th>Werkgevers-RSZ (~25%)</th><th>Loonkost (× 1,25)</th><th>Netto werknemer</th></tr></thead>
