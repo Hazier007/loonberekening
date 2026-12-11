@@ -2,11 +2,15 @@ import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Link from 'next/link';
 import { sectors } from '@/lib/sectors';
-import { calculateSalary, getDefaultInput, formatCurrency } from '@/lib/salary';
+import { formatCurrency } from '@/lib/salary';
+
+const STATBEL_ENQUETE = 'https://statbel.fgov.be/nl/nieuws/het-gemiddelde-bruto-maandloon-bedraagt-4076-euro';
+const STATBEL_REGIOS = 'https://bestat.statbel.fgov.be/bestat/crosstable.xhtml?view=1d6ac3ec-16ff-4bb9-ba33-2b9ebeb547a9';
 
 export const metadata: Metadata = {
-  title: 'Gemiddeld Loon België 2026 — Per Sector, Leeftijd & Regio',
-  description: 'Wat is het gemiddeld loon in België? Overzicht per sector, regio, leeftijd en geslacht. Vergelijk je salaris met het Belgische gemiddelde.',
+  title: 'Gemiddeld loon in België: brutoloon, mediaan en regio',
+  description: 'Bekijk het gemiddelde en mediane brutoloon volgens de Statbel-loonenquête van oktober 2022, regionale cijfers en indicatieve brutolonen per sector.',
+  alternates: { canonical: '/gemiddeld-loon-belgie' },
 };
 
 export default function GemiddeldLoonPage() {
@@ -14,134 +18,84 @@ export default function GemiddeldLoonPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Gemiddeld Loon België' }]} />
       <article className="prose prose-lg max-w-none">
-        <h1 className="text-4xl font-bold text-gray-900 mb-4">Gemiddeld Loon in België 2026</h1>
+        <h1 className="text-4xl font-bold text-gray-900 mb-4">Gemiddeld loon in België</h1>
 
-        <div className="bg-gradient-to-r from-teal-50 to-blue-50 rounded-2xl p-6 mb-8 border border-teal-100"><p className="text-lg text-gray-700 leading-relaxed mb-0">
-          Hoeveel verdient de gemiddelde Belg? Het gemiddelde bruto maandloon in België bedraagt ongeveer <strong>€3.886</strong> (bron: Statbel, FOD Economie). Na aftrek van RSZ-bijdragen, bedrijfsvoorheffing en bijzondere bijdrage sociale zekerheid hou je daar netto gemiddeld <strong>€2.364</strong> van over. Maar deze cijfers vertellen niet het hele verhaal — er zijn grote verschillen per sector, regio, leeftijd en geslacht.
-        </p></div>
+        <div className="bg-gradient-to-r from-teal-50 to-blue-50 rounded-2xl p-6 mb-8 border border-teal-100">
+          <p className="text-lg text-gray-700 leading-relaxed mt-0">
+            Volgens de <a href={STATBEL_ENQUETE}>Statbel-loonenquête van oktober 2022</a> bedroeg het gemiddelde brutoloon <strong>€4.076 per maand</strong>. Het mediane brutoloon bedroeg <strong>€3.728 per maand</strong>.
+          </p>
+          <p className="text-sm text-gray-700 mb-0">
+            Dit zijn cijfers over 2022 voor voltijdse werknemers bij ondernemingen met minstens tien werknemers. Niet alle sectoren zitten in de algemene vergelijking. De bedragen zijn bruto en omvatten geen uitzonderlijke premies zoals een dertiende maand of dubbel vakantiegeld.
+          </p>
+        </div>
 
-        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Gemiddeld loon per sector</h2>
+        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Indicatieve brutolonen per sector</h2>
         <p>
-          De sector waarin je werkt, heeft een enorme impact op je salaris. Hieronder een overzicht van de gemiddelde bruto maandlonen per sector in België:
+          Dit zijn redactionele referentiebedragen en voorbeeldvorken, geen gemeten sectorgemiddelden of tabellen uit de Statbel-enquête. Een werkelijke loonvork hangt onder meer af van functie en ervaring. Bekijk <Link href="/bronnen">hoe we deze bedragen samenstellen</Link>.
         </p>
 
         <div className="not-prose overflow-x-auto mb-8">
           <table className="min-w-full bg-white border border-gray-200 rounded-lg">
             <thead className="bg-teal-700 text-white">
               <tr>
-                <th className="px-4 py-3 text-left">Sector</th>
-                <th className="px-4 py-3 text-right">Gem. bruto</th>
-                <th className="px-4 py-3 text-right">Gem. netto</th>
-                <th className="px-4 py-3 text-right">Loonvork</th>
+                <th scope="col" className="px-4 py-3 text-left">Sector</th>
+                <th scope="col" className="px-4 py-3 text-right">Bruto referentie per maand</th>
+                <th scope="col" className="px-4 py-3 text-right">Indicatieve brutovork per maand</th>
               </tr>
             </thead>
             <tbody>
-              {sectors.map((s, i) => {
-                const r = calculateSalary({ ...getDefaultInput(), grossMonthly: s.avgGross });
-                return (
-                  <tr key={s.slug} className={i % 2 ? 'bg-gray-50' : ''}>
+              {sectors.map((s, i) => (
+                <tr key={s.slug} className={i % 2 ? 'bg-gray-50' : ''}>
                     <td className="px-4 py-2"><Link href={`/sector/${s.slug}`} className="text-teal-700 hover:underline">{s.name}</Link></td>
                     <td className="px-4 py-2 text-right font-medium">{formatCurrency(s.avgGross)}</td>
-                    <td className="px-4 py-2 text-right text-teal-700">{formatCurrency(r.netMonthly)}</td>
                     <td className="px-4 py-2 text-right text-sm text-gray-500">{formatCurrency(s.minGross)} — {formatCurrency(s.maxGross)}</td>
-                  </tr>
-                );
-              })}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
 
-        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Gemiddeld loon per regio</h2>
+        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Gemiddeld brutoloon per regio</h2>
         <p>
-          Er bestaan aanzienlijke regionale loonverschillen in België. Werknemers in Brussel en Vlaanderen verdienen gemiddeld meer dan hun collega&apos;s in Wallonië.
+          De <a href={STATBEL_REGIOS}>regiotabel van Statbel</a> groepeert werknemers naar hun werkplek, niet naar hun woonplaats.
         </p>
-        <table>
-          <thead><tr><th>Regio</th><th>Gemiddeld bruto maandloon</th><th>t.o.v. nationaal gemiddelde</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Brussels Hoofdstedelijk Gewest</strong></td><td>€4.250</td><td>+9,4%</td></tr>
-            <tr><td><strong>Vlaams Gewest</strong></td><td>€3.920</td><td>+0,9%</td></tr>
-            <tr><td><strong>Waals Gewest</strong></td><td>€3.580</td><td>-7,9%</td></tr>
-            <tr><td><strong>België gemiddeld</strong></td><td>€3.886</td><td>—</td></tr>
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table>
+            <caption>Gemiddeld bruto maandloon in oktober 2022</caption>
+            <thead><tr><th scope="col">Plaats van tewerkstelling</th><th scope="col">Bruto per maand</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Brussels Hoofdstedelijk Gewest</th><td>€4.748</td></tr>
+              <tr><th scope="row">Vlaams Gewest</th><td>€4.028</td></tr>
+              <tr><th scope="row">Waals Gewest</th><td>€3.794</td></tr>
+              <tr><th scope="row">België</th><td>€4.076</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Verschillen naar leeftijd en opleiding</h2>
         <p>
-          De hogere lonen in Brussel worden deels verklaard door de concentratie van hoofdkwartieren, internationale instellingen en de financiële sector. In Vlaanderen drijven de haven van Antwerpen, de chemische industrie en de tech-sector de lonen op.
+          In dezelfde enquête lagen de gemiddelde brutolonen hoger bij oudere werknemers, vooral bij bedienden. De enquête ziet ook verschillen naar opleidingsniveau. Dat zijn verschillen tussen groepen, geen voorspelling van wat je zelf zult verdienen. Vergelijk je eigen loon liefst met functies die lijken op de jouwe.
         </p>
 
-        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Gemiddeld loon per leeftijd</h2>
+        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Mediaan of gemiddelde: wat is het verschil?</h2>
         <p>
-          Anciënniteit speelt een belangrijke rol in het Belgische loonsysteem. Lonen stijgen doorgaans met de leeftijd tot ze een plateau bereiken rond 50-55 jaar.
-        </p>
-        <table>
-          <thead><tr><th>Leeftijdsgroep</th><th>Gemiddeld bruto maandloon</th></tr></thead>
-          <tbody>
-            <tr><td>18-24 jaar</td><td>€2.350</td></tr>
-            <tr><td>25-34 jaar</td><td>€3.250</td></tr>
-            <tr><td>35-44 jaar</td><td>€3.950</td></tr>
-            <tr><td>45-54 jaar</td><td>€4.250</td></tr>
-            <tr><td>55-64 jaar</td><td>€4.350</td></tr>
-          </tbody>
-        </table>
-        <p>
-          Het verschil tussen een starter (18-24) en een ervaren werknemer (45-54) bedraagt bijna €2.000 bruto per maand. Dit komt door de Belgische barema&apos;s die anciënniteit belonen met automatische loonsverhogingen.
-        </p>
-
-        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Gemiddeld loon per geslacht (loonkloof)</h2>
-        <p>
-          Ondanks wetgeving rond gelijk loon voor gelijk werk, bestaat er in België nog steeds een <strong>loonkloof</strong> tussen mannen en vrouwen:
-        </p>
-        <table>
-          <thead><tr><th>Geslacht</th><th>Gemiddeld bruto maandloon</th><th>Verschil</th></tr></thead>
-          <tbody>
-            <tr><td>Mannen</td><td>€4.120</td><td>—</td></tr>
-            <tr><td>Vrouwen</td><td>€3.640</td><td>-11,6%</td></tr>
-          </tbody>
-        </table>
-        <p>
-          De loonkloof wordt deels verklaard door het feit dat vrouwen vaker deeltijds werken, vaker in lager betaalde sectoren werken, en minder vaak in leidinggevende functies zitten. De kloof op uurbasis (voor dezelfde functie) is kleiner maar bestaat nog steeds.
-        </p>
-
-        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Gemiddeld loon per opleidingsniveau</h2>
-        <table>
-          <thead><tr><th>Opleidingsniveau</th><th>Gemiddeld bruto maandloon</th></tr></thead>
-          <tbody>
-            <tr><td>Geen diploma hoger secundair</td><td>€2.650</td></tr>
-            <tr><td>Hoger secundair</td><td>€3.150</td></tr>
-            <tr><td>Professionele bachelor</td><td>€3.550</td></tr>
-            <tr><td>Academische bachelor/master</td><td>€4.450</td></tr>
-            <tr><td>Doctoraat</td><td>€5.200</td></tr>
-          </tbody>
-        </table>
-        <p>
-          Een hoger diploma betaalt zich duidelijk uit in het Belgische loonsysteem. Het verschil tussen iemand zonder diploma en een master-houder bedraagt gemiddeld bijna €1.800 bruto per maand.
-        </p>
-
-        <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Mediaan vs gemiddeld loon</h2>
-        <p>
-          Het is belangrijk om het verschil te kennen tussen het <strong>gemiddeld</strong> en het <strong>mediaan</strong> loon:
-        </p>
-        <ul>
-          <li><strong>Gemiddeld:</strong> €3.886 bruto — het rekenkundig gemiddelde van alle lonen</li>
-          <li><strong>Mediaan:</strong> ~€3.550 bruto — het loon waarbij 50% van de werknemers meer en 50% minder verdient</li>
-        </ul>
-        <p>
-          Het mediaan loon geeft een beter beeld van wat een &quot;typische&quot; werknemer verdient, omdat extreem hoge lonen het gemiddelde omhoog trekken.
+          De mediaan is het midden als je alle lonen in de steekproef van laag naar hoog zet. Het gemiddelde telt alle lonen op en deelt de som door het aantal werknemers. Heel hoge lonen wegen mee in het gemiddelde, maar veranderen het midden veel minder.
         </p>
 
         <h2 className="text-3xl font-bold text-gray-900 mt-12 mb-6">Hoe verhoud jij je tot het gemiddelde?</h2>
         <p>
-          Wil je weten hoe jouw loon zich verhoudt tot het Belgische gemiddelde? Gebruik onze <Link href="/calculator">bruto-netto calculator</Link> om je exacte nettoloon te berekenen, of bekijk de sectorpagina&apos;s voor een vergelijking met collega&apos;s in jouw sector:
+          Vergelijk een brutoloon met bovenstaande cijfers als je dezelfde periode en een vergelijkbaar profiel bekijkt. Gebruik onze <Link href="/calculator">bruto-nettocalculator</Link> voor een indicatieve schatting van je nettoloon. Dat nettobedrag hangt onder meer af van je statuut en gezinssituatie; het is geen nationaal gemiddelde.
         </p>
         <ul>
           {sectors.slice(0, 6).map((s) => (
-            <li key={s.slug}><Link href={`/sector/${s.slug}`}>{s.name}</Link> — gemiddeld {formatCurrency(s.avgGross)} bruto</li>
+            <li key={s.slug}><Link href={`/sector/${s.slug}`}>{s.name}</Link></li>
           ))}
         </ul>
 
         <p>
           Of bekijk direct hoeveel netto je overhoudt bij een specifiek brutoloon: <Link href="/loon/3000">€3.000 bruto</Link>, <Link href="/loon/4000">€4.000 bruto</Link>, <Link href="/loon/5000">€5.000 bruto</Link>.
         </p>
-      <div className="bg-gradient-to-br from-teal-700 to-teal-900 rounded-2xl p-8 text-white shadow-2xl mt-12"><div className="text-center mb-6"><h2 className="text-3xl font-bold mb-3">Bereken je nettoloon</h2><p className="text-teal-100 text-lg max-w-2xl mx-auto">Gebruik onze gratis calculator voor een gedetailleerde berekening op maat van jouw situatie.</p></div><div className="flex justify-center"><Link href="/calculator" className="inline-flex items-center gap-2 bg-white text-teal-800 font-bold px-8 py-4 rounded-xl hover:bg-teal-50 transition-colors shadow-lg text-lg"><span>Start Calculator</span><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></Link></div></div></article>
+      <div className="bg-gradient-to-br from-teal-700 to-teal-900 rounded-2xl p-8 text-white shadow-2xl mt-12"><div className="text-center mb-6"><h2 className="text-3xl font-bold mb-3">Bereken je nettoloon</h2><p className="text-teal-100 text-lg max-w-2xl mx-auto">Gebruik onze gratis calculator voor een indicatieve berekening op basis van je gegevens.</p></div><div className="flex justify-center"><Link href="/calculator" className="inline-flex items-center gap-2 bg-white text-teal-800 font-bold px-8 py-4 rounded-xl hover:bg-teal-50 transition-colors shadow-lg text-lg"><span>Start Calculator</span><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></Link></div></div></article>
     </div>
   );
 }
